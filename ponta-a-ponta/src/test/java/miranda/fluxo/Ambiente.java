@@ -1,5 +1,6 @@
 package miranda.fluxo;
 
+import static java.util.Map.entry;
 import static org.awaitility.Awaitility.await;
 
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
@@ -46,13 +47,14 @@ final class Ambiente implements AutoCloseable {
         for (String nome : nomes) {
             admin.sql("create database " + nome).update();
             bancos.put(nome, banco(nome));
-            aplicacoes.put(nome, Processo.aplicacao(nome, Map.of(
-                    "PORT", portas.get(nome).toString(),
-                    "MIRANDA_DB_URL", pg.getJdbcUrl("postgres", nome), "MIRANDA_DB_USUARIO", "postgres",
-                    "MIRANDA_KAFKA", "localhost:" + portaKafka,
-                    "MIRANDA_ENVIOS_URL", "http://localhost:" + portas.get("envios"),
-                    "MIRANDA_SEGREDO_VELOZ", SEGREDO, "MIRANDA_SEGREDO_ROTASUL", SEGREDO,
-                    "MIRANDA_TOKEN_INTERNO", TOKEN, "MIRANDA_CHAVE_CPF", "chave-de-cpf-de-teste-com-32-caracteres"), pasta));
+            aplicacoes.put(nome, Processo.aplicacao(nome, Map.ofEntries(
+                    entry("PORT", portas.get(nome).toString()),
+                    entry("MIRANDA_DB_URL", pg.getJdbcUrl("postgres", nome)), entry("MIRANDA_DB_USUARIO", "postgres"),
+                    entry("MIRANDA_KAFKA", "localhost:" + portaKafka),
+                    entry("MIRANDA_ENVIOS_URL", "http://localhost:" + portas.get("envios")),
+                    entry("MIRANDA_ESTADO_DIR", pasta.resolve("streams").toString()), entry("MIRANDA_PRAZO_VERIFICACAO", "1s"),
+                    entry("MIRANDA_SEGREDO_VELOZ", SEGREDO), entry("MIRANDA_SEGREDO_ROTASUL", SEGREDO),
+                    entry("MIRANDA_TOKEN_INTERNO", TOKEN), entry("MIRANDA_CHAVE_CPF", "chave-de-cpf-de-teste-com-32-caracteres")), pasta));
         }
         esperarSaudaveis();
     }

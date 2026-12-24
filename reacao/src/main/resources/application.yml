@@ -12,6 +12,14 @@ spring:
     consumer:
       # Grupo novo lê desde o início; o que já foi tratado é descartado pela inbox.
       auto-offset-reset: earliest
+    streams:
+      application-id: monitor-de-prazo
+      replication-factor: ${MIRANDA_KAFKA_REPLICAS:1}
+      state-dir: ${MIRANDA_ESTADO_DIR:${java.io.tmpdir}/miranda-streams}
+      properties:
+        commit.interval.ms: 1000
+        # Mensagem ilegível é contada e ignorada aqui; o Notificador já guarda o original.
+        num.stream.threads: 1
 server:
   port: ${PORT:8083}
   shutdown: graceful
@@ -25,5 +33,13 @@ miranda:
     abandono: 2m
   repeticao:
     espera-ms: ${MIRANDA_REPETICAO_MS:2000}
+  prazo:
+    verificacao: ${MIRANDA_PRAZO_VERIFICACAO:1m}
+    guardar-finalizados: 30d
+    limites:
+      EM_TRANSITO: 24h
+      NO_CENTRO: 12h
+      SAIU_PARA_ENTREGA: 6h
+  kafka.particoes: 6
   kafka.replicas: ${MIRANDA_KAFKA_REPLICAS:1}
 management.endpoints.web.exposure.include: health
