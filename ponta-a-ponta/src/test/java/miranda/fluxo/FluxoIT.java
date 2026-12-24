@@ -51,9 +51,11 @@ class FluxoIT {
             }
             assertThat(sistema.webhook(lote.get(i))).as("chamada %d", i).isEqualTo(202);
         }
-        long fatos = lote.stream().filter(c -> !c.repetido()).count() + 120;
+        long recebidos = lote.stream().filter(c -> !c.repetido()).count();
+        await().atMost(Duration.ofSeconds(90)).untilAsserted(() -> assertThat(
+                sistema.contar("envios", "envio_evento where origem like '/transportadoras/%'")).isEqualTo(recebidos));
+        long fatos = sistema.contar("envios", "envio_evento"); // mais os cadastros e os pedidos de devolução da Miranda
         await().atMost(Duration.ofSeconds(90)).untilAsserted(() -> {
-            assertThat(sistema.contar("envios", "envio_evento")).isEqualTo(fatos);
             assertThat(sistema.contar("leitura", "linha_do_tempo")).isEqualTo(fatos);
         });
         assertThat(texto("leitura", ESTADO_NO_PAINEL)).isEqualTo(texto("envios", ESTADO_EM_ENVIOS));

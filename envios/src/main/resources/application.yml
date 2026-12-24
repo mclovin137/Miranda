@@ -31,6 +31,10 @@ miranda:
   token-interno: ${MIRANDA_TOKEN_INTERNO}
   chave-cpf: ${MIRANDA_CHAVE_CPF}
   processador.intervalo: 200ms
+  reentrega:
+    verificacao: 1m
+    nova-tentativa: ${MIRANDA_PRAZO_TENTATIVA:24h}
+    devolucao: ${MIRANDA_PRAZO_DEVOLUCAO:72h}
   outbox:
     intervalo: 200ms
     lote: 500

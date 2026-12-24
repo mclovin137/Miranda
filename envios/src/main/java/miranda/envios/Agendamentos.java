@@ -36,10 +36,12 @@ class Agendamentos {
     static class Processar {
         private final ProcessadorDeBrutos processador;
         private final PublicadorDaOutbox publicador;
+        private final Reentrega reentrega;
 
-        Processar(ProcessadorDeBrutos processador, PublicadorDaOutbox publicador) {
+        Processar(ProcessadorDeBrutos processador, PublicadorDaOutbox publicador, Reentrega reentrega) {
             this.processador = processador;
             this.publicador = publicador;
+            this.reentrega = reentrega;
         }
 
         @Scheduled(fixedDelayString = "${miranda.processador.intervalo}")
@@ -50,6 +52,11 @@ class Agendamentos {
         @Scheduled(fixedDelayString = "${miranda.outbox.intervalo}")
         void publicar() {
             publicador.publicarPendentes();
+        }
+
+        @Scheduled(fixedDelayString = "${miranda.reentrega.verificacao}")
+        void escalar() {
+            reentrega.escalarVencidos();
         }
     }
 }

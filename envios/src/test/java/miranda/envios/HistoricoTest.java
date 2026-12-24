@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class HistoricoTest extends BaseDeTeste {
+    private static final String DE_FORA = "envio_evento where origem like '/transportadoras/%'";
+
     @Autowired EnvioServico envios;
 
     /** Aceite da etapa 1. O lote já vem com repetidos, atrasados e trocados; o envio é feito por HTTP. */
@@ -28,7 +30,7 @@ class HistoricoTest extends BaseDeTeste {
         processador.processarPendentes();
         String primeira = retrato();
         long distintos = lote.stream().filter(c -> !c.repetido()).count();
-        assertThat(contar("envio_evento")).isEqualTo(distintos + 20); // mais o cadastro de cada envio
+        assertThat(contar(DE_FORA)).isEqualTo(distintos);
 
         // Um corpo com o lote inteiro por transportadora, 99 vezes.
         for (int i = 0; i < 99; i++) {
@@ -79,7 +81,7 @@ class HistoricoTest extends BaseDeTeste {
         }
         processador.processarPendentes();
         assertThat(contar("evento_bruto where situacao = 'PENDENTE'")).isZero();
-        assertThat(contar("envio_evento")).isEqualTo(lote.stream().filter(c -> !c.repetido()).count() + 20);
+        assertThat(contar(DE_FORA)).isEqualTo(lote.stream().filter(c -> !c.repetido()).count());
         assertThat(contar("(select envio_id from envio_evento group by envio_id having max(versao) <> count(*)) x")).isZero();
     }
 
