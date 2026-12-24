@@ -1,0 +1,1 @@
+{"/api/envios":{"target":"http://localhost:8082"},"/api/avisos":{"target":"http://localhost:8083"},"/api/alertas":{"target":"http://localhost:8083"}}
