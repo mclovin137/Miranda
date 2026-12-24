@@ -1,0 +1,30 @@
+# Só estas rotas saem para a internet. /envios, /interno e /actuator ficam na rede interna.
+{$MIRANDA_DOMINIO} {
+	@webhook {
+		method POST
+		path /webhooks/*
+	}
+	handle @webhook {
+		request_body {
+			max_size 256KB
+		}
+		reverse_proxy envios:8080
+	}
+	@painel {
+		method GET
+		path /api/envios /api/envios/*
+	}
+	handle @painel {
+		reverse_proxy leitura:8080
+	}
+	@reacao {
+		method GET
+		path /api/avisos /api/alertas
+	}
+	handle @reacao {
+		reverse_proxy reacao:8080
+	}
+	handle {
+		respond 404
+	}
+}

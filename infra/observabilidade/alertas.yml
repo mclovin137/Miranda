@@ -1,0 +1,19 @@
+groups:
+  - name: miranda
+    rules:
+      - alert: OutboxParada
+        expr: miranda_outbox_atraso_segundos > 60
+        for: 1m
+        annotations: { summary: "Há fatos sem publicar há mais de um minuto. Verifique o Kafka." }
+      - alert: BrutosAcumulando
+        expr: miranda_brutos_pendentes > 1000
+        for: 2m
+        annotations: { summary: "A tradução não acompanha a recepção." }
+      - alert: ConsumidorAtrasado
+        expr: max by (job, instance, client_id) (kafka_consumer_fetch_manager_records_lag_max) > 1000
+        for: 2m
+        annotations: { summary: "Consumidor atrasado: {{ $labels.client_id }}." }
+      - alert: AplicacaoFora
+        expr: up{job="miranda"} == 0
+        for: 1m
+        annotations: { summary: "{{ $labels.instance }} não responde." }

@@ -1,0 +1,107 @@
+# Constrói as imagens Arm e prova o compose inteiro. Publica no GHCR só em push na main ou por disparo manual.
+# O deploy na VM e no Cloudflare só roda com a variável DEPLOY_ATIVO=true, ligada pelo dono.
+name: imagens
+
+on:
+  pull_request:
+    paths-ignore: ['docs/**', '**.md']
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imagens-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  construir:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Compilar
+        run: mvn -B -ntp -q -DskipTests -Djacoco.skip -pl simulador,envios,leitura,reacao -am package
+      - name: Construir
+        run: |
+          for app in envios leitura reacao simulador; do
+            sufixo=""; [ "$app" = simulador ] && sufixo="-executavel"
+            docker build -q -f infra/Dockerfile --build-arg "JAR=$app/target/$app-0.1.0$sufixo.jar" \
+              -t "ghcr.io/mclovin137/miranda-$app:$GITHUB_SHA" .
+          done
+      - name: Provar o compose
+        run: |
+          cp infra/.env.exemplo infra/.env
+          sed -i "s/^MIRANDA_VERSAO=.*/MIRANDA_VERSAO=$GITHUB_SHA/" infra/.env
+          while read -r nome; do sed -i "s/^$nome=\$/$nome=$(openssl rand -hex 32)/" infra/.env; done < <(grep -oE '^[A-Z_]+=$' infra/.env | tr -d =)
+          docker compose -f infra/compose.yml up -d --wait --wait-timeout 180
+          infra/fumaca.sh
+          docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Conferir rotas públicas do Caddy
+        run: |
+          docker run --rm -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" -e MIRANDA_DOMINIO=exemplo.test caddy:2 caddy validate --config /etc/caddy/Caddyfile
+          docker run -d --name borda --network miranda_interna -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" -e MIRANDA_DOMINIO=:80 caddy:2
+          sleep 3
+          codigo() { docker run --rm --network miranda_interna curlimages/curl:8.11.1 -s -o /dev/null -w '%{http_code}' "$@"; }
+          test "$(codigo http://borda/api/envios)" = 200
+          test "$(codigo -X POST http://borda/webhooks/veloz)" = 401
+          for rota in /envios/X/historico /interno/historico /interno/reconstruir /actuator/health /actuator/prometheus; do
+            test "$(codigo "http://borda$rota")" = 404 || { echo "$rota exposta" >&2; exit 1; }
+          done
+      - name: Registros em caso de falha
+        if: failure()
+        run: docker compose -f infra/compose.yml ps -a; docker compose -f infra/compose.yml logs --tail 60
+      - name: Publicar no GHCR
+        if: github.event_name != 'pull_request'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for app in envios leitura reacao simulador; do docker push -q "ghcr.io/mclovin137/miranda-$app:$GITHUB_SHA"; done
+
+  publicar:
+    needs: construir
+    if: github.event_name != 'pull_request' && vars.DEPLOY_ATIVO == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: producao
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Atualizar a VM
+        env:
+          CHAVE: ${{ secrets.VM_CHAVE_SSH }}
+          HOST_CONHECIDO: ${{ secrets.VM_KNOWN_HOSTS }}
+          ALVO: ${{ secrets.VM_USUARIO_E_HOST }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$CHAVE" > ~/.ssh/id_vm; printf '%s\n' "$HOST_CONHECIDO" > ~/.ssh/known_hosts)
+          tar -cz --exclude=.env infra | ssh -i ~/.ssh/id_vm "$ALVO" 'mkdir -p miranda && tar -xz -C miranda'
+          ssh -i ~/.ssh/id_vm "$ALVO" "miranda/infra/publicar.sh $GITHUB_SHA"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Publicar o painel
+        working-directory: painel
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_ORIGEM: ${{ vars.API_ORIGEM }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npx wrangler deploy --var "API_ORIGEM:$API_ORIGEM"
