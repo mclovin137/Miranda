@@ -27,6 +27,10 @@ final class Ambiente implements AutoCloseable {
     static final String SEGREDO = "segredo-de-teste-com-32-caracteres!!";
     static final String TOKEN = "token-interno-de-teste-com-32-caracteres";
 
+    /** A demonstração usa as portas que o painel espera; os testes usam portas livres. */
+    private static final boolean FIXAS = Boolean.getBoolean("miranda.portas-fixas");
+    private static final Map<String, Integer> PADRAO = Map.of("envios", 8081, "leitura", 8082, "reacao", 8083);
+
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final Path pasta;
     private final EmbeddedPostgres pg;
@@ -44,7 +48,7 @@ final class Ambiente implements AutoCloseable {
         portaKafka = Processo.portaLivre();
         kafka = Processo.kafka(portaKafka, pasta);
         for (String nome : nomes) {
-            portas.put(nome, Processo.portaLivre());
+            portas.put(nome, FIXAS ? PADRAO.get(nome) : Processo.portaLivre());
         }
         for (String nome : nomes) {
             admin.sql("create database " + nome).update();
@@ -93,11 +97,10 @@ final class Ambiente implements AutoCloseable {
     }
 
     void cadastrar(List<Simulador.Chamada> lote) {
-        Map<String, String> envios = new TreeMap<>();
-        lote.forEach(c -> envios.put(c.envioId(), c.transportadora()));
-        envios.forEach((id, transportadora) -> {
-            int status = post("envios", "/envios", "{\"id\":\"%s\",\"transportadora\":\"%s\",\"cidadeDestino\":\"Goiania\"}"
-                    .formatted(id, transportadora)).statusCode();
+        Map<String, Simulador.Chamada> envios = new TreeMap<>();
+        lote.forEach(c -> envios.putIfAbsent(c.envioId(), c));
+        envios.forEach((id, c) -> {
+            int status = post("envios", "/envios", c.cadastro()).statusCode();
             if (status != 201) {
                 throw new IllegalStateException("cadastro devolveu " + status);
             }

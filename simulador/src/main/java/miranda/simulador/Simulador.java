@@ -15,10 +15,20 @@ import java.util.random.RandomGeneratorFactory;
  */
 public final class Simulador {
     /** Uma chamada de webhook. {@code repetido}: cópia exata de outra. {@code atrasado}: chega depois do fim do envio. */
-    public record Chamada(String transportadora, String envioId, Instant ocorridoEm, String corpo,
-                          boolean repetido, boolean atrasado) {}
+    public record Chamada(String transportadora, String envioId, String cidade, Instant ocorridoEm, String corpo,
+                          boolean repetido, boolean atrasado) {
+        /** Corpo para POST /envios, que precisa vir antes dos webhooks do envio. */
+        public String cadastro() {
+            return "{\"id\":\"%s\",\"transportadora\":\"%s\",\"cidadeDestino\":\"%s\"}".formatted(envioId, transportadora, cidade);
+        }
+    }
 
-    public record Config(long semente, int envios, double taxaRepetidos, double taxaAtrasados, double taxaTrocados) {}
+    public record Config(long semente, int envios, double taxaRepetidos, double taxaAtrasados, double taxaTrocados,
+                         Instant inicio, String prefixo) {
+        public Config(long semente, int envios, double taxaRepetidos, double taxaAtrasados, double taxaTrocados) {
+            this(semente, envios, taxaRepetidos, taxaAtrasados, taxaTrocados, INICIO, "ENV");
+        }
+    }
 
     private enum Passo { COLETADO, EM_TRANSITO, NO_CENTRO, SAIU, AUSENTE, AVARIA, ENTREGUE, DEVOLVIDO }
 
@@ -37,7 +47,7 @@ public final class Simulador {
     public List<Chamada> gerar() {
         List<List<Chamada>> porEnvio = new ArrayList<>();
         for (int i = 1; i <= config.envios(); i++) {
-            porEnvio.add(perturbar(historia(String.format(Locale.ROOT, "ENV-%05d", i))));
+            porEnvio.add(perturbar(historia(String.format(Locale.ROOT, "%s-%05d", config.prefixo(), i))));
         }
         return intercalar(porEnvio);
     }
@@ -63,14 +73,14 @@ public final class Simulador {
             passos.add(Passo.SAIU);
             passos.add(Passo.ENTREGUE);
         }
-        Instant quando = INICIO.plus(Duration.ofMinutes(sorteio.nextInt(24 * 60)));
+        Instant quando = config.inicio().plus(Duration.ofMinutes(sorteio.nextInt(24 * 60)));
         List<Chamada> chamadas = new ArrayList<>();
         for (int n = 0; n < passos.size(); n++) {
             quando = quando.plus(Duration.ofMinutes(20 + sorteio.nextInt(10 * 60)));
             String corpo = transportadora.equals("veloz")
                     ? corpoVeloz(envioId, n, passos.get(n), quando, cidade)
                     : corpoRotaSul(envioId, passos.get(n), quando, cidade);
-            chamadas.add(new Chamada(transportadora, envioId, quando, corpo, false, false));
+            chamadas.add(new Chamada(transportadora, envioId, cidade, quando, corpo, false, false));
         }
         return chamadas;
     }
@@ -84,13 +94,13 @@ public final class Simulador {
         }
         if (saida.size() > 2 && sorteio.nextDouble() < config.taxaAtrasados()) {
             Chamada c = saida.remove(1 + sorteio.nextInt(saida.size() - 2));
-            saida.add(new Chamada(c.transportadora(), c.envioId(), c.ocorridoEm(), c.corpo(), false, true));
+            saida.add(new Chamada(c.transportadora(), c.envioId(), c.cidade(), c.ocorridoEm(), c.corpo(), false, true));
         }
         for (Chamada c : List.copyOf(saida)) {
             if (sorteio.nextDouble() < config.taxaRepetidos()) {
                 int depois = saida.indexOf(c) + 1;
                 saida.add(depois + sorteio.nextInt(saida.size() - depois + 1),
-                        new Chamada(c.transportadora(), c.envioId(), c.ocorridoEm(), c.corpo(), true, c.atrasado()));
+                        new Chamada(c.transportadora(), c.envioId(), c.cidade(), c.ocorridoEm(), c.corpo(), true, c.atrasado()));
             }
         }
         return saida;

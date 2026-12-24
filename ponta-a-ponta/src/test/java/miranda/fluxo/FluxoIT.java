@@ -87,7 +87,7 @@ class FluxoIT {
     void alertasBatemComAConsultaSql() throws Exception {
         List<Simulador.Chamada> parados = new Simulador(new Simulador.Config(5, 80, 0.2, 0.3, 0.3)).gerar().stream()
                 .filter(c -> !c.corpo().matches(".*(DELIVERED|RETURNED|\"ocorrencia\":[67]0).*"))
-                .map(c -> new Simulador.Chamada(c.transportadora(), c.envioId().replace("ENV", "PRZ"), c.ocorridoEm(),
+                .map(c -> new Simulador.Chamada(c.transportadora(), c.envioId().replace("ENV", "PRZ"), c.cidade(), c.ocorridoEm(),
                         c.corpo().replace("ENV", "PRZ"), c.repetido(), c.atrasado())).toList();
         sistema.cadastrar(parados);
         parados.forEach(c -> assertThat(sistema.webhook(c)).isEqualTo(202));
