@@ -32,7 +32,7 @@ Tudo o que podia ser escrito e provado sem conta externa está feito. Atualizado
 | Memória com o Ariel ligado | Depende da VM e do Ariel | `docker stats` na VM |
 | Carga e p95 no notebook | A medição existente é de outra máquina | `scripts/carga.sh 3000 10` |
 | Queda com três brokers | Os testes usam um broker, morto e reiniciado | Compose próprio no notebook, com réplicas 3 e `min.insync.replicas` 2 |
-| Prometheus, Grafana e Jaeger no ar | Sem acesso ao Docker Hub no desenvolvimento. O trace único foi provado com um coletor de teste | `infra/observabilidade/compose.yml` |
+| Prometheus, Grafana e Jaeger no ar | Só rodam no notebook. A configuração foi validada, mas não executada. O trace único foi provado com um coletor de teste | `infra/observabilidade/compose.yml` |
 | Backup e restauração | Precisa de destino externo | `infra/backup.sh`, e restaurar um dump num banco vazio |
 | Canal real de aviso | Fora do MVP: o canal é simulado | Nova implementação de `Canal` |
 
