@@ -60,12 +60,14 @@ class AvisosTest {
         r.add("spring.datasource.username", () -> "postgres");
         r.add("spring.kafka.bootstrap-servers", KAFKA::getBrokersAsString);
         r.add("miranda.repeticao.espera-ms", () -> "200");
+        r.add("MIRANDA_ESTADO_DIR", () -> "target/streams-avisos-" + System.nanoTime());
+        r.add("miranda.prazo.verificacao", () -> "200ms");
         r.add("MIRANDA_TOKEN_INTERNO", () -> TOKEN);
     }
 
     @BeforeEach
     void limpar() {
-        jdbc.sql("truncate inbox, aviso, mensagem_simulada, evento_ilegivel restart identity").update();
+        jdbc.sql("truncate alerta_prazo, inbox, aviso, mensagem_simulada, evento_ilegivel restart identity").update();
     }
 
     /** Aceite da etapa 4, sem as outras aplicações. */
@@ -152,12 +154,24 @@ class AvisosTest {
     }
 
     @Test
+    void envioParadoGeraUmAlertaGuardado() {
+        EventoPublicado parado = evento("SaiuParaEntrega", false, "PARADO", Instant.now().minus(Duration.ofHours(7)));
+        publicar(parado);
+        publicar(evento("SaiuParaEntrega", false, "EM-DIA", Instant.now()));
+        await().atMost(Duration.ofSeconds(60)).until(() -> contar("alerta_prazo") == 1);
+        publicar(parado);
+        await().pollDelay(Duration.ofSeconds(2)).until(() -> true);
+        assertThat(jdbc.sql("select envio_id || status from alerta_prazo").query(String.class).list()).containsExactly("PARADOSAIU_PARA_ENTREGA");
+        assertThat(get("/api/alertas?envio=PARADO", null).body()).contains("SAIU_PARA_ENTREGA");
+    }
+
+    @Test
     void agendamentoEnviaEConfiguracaoProtegeOToken() {
         long id = pendente();
         new Agendamentos(enviador).enviarAvisos();
         assertThat(situacao(id)).isEqualTo("ENVIADO");
         assertThat(configuracao.toString()).doesNotContain(TOKEN);
-        assertThatThrownBy(() -> new Configuracao("curto", null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Configuracao("curto", null, null)).isInstanceOf(IllegalArgumentException.class);
     }
 
     private long pendente() {
@@ -166,7 +180,11 @@ class AvisosTest {
     }
 
     private static EventoPublicado evento(String tipo, boolean tardio) {
-        return new EventoPublicado(UUID.randomUUID(), "/transportadoras/veloz", "miranda.envio." + tipo, "E1", Instant.now(), 2, tardio,
+        return evento(tipo, tardio, "E1", Instant.now());
+    }
+
+    private static EventoPublicado evento(String tipo, boolean tardio, String envioId, Instant quando) {
+        return new EventoPublicado(UUID.randomUUID(), "/transportadoras/veloz", "miranda.envio." + tipo, envioId, quando, 2, tardio,
                 Envio.Status.SAIU_PARA_ENTREGA, 0, null, "{\"envioId\":\"E1\"}");
     }
 

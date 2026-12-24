@@ -37,6 +37,15 @@ class AvisosController {
                         rs.getObject("atualizado_em", OffsetDateTime.class).toInstant())).list();
     }
 
+    record Alerta(String status, Instant desde, Instant criadoEm) {}
+
+    @GetMapping("/api/alertas")
+    List<Alerta> alertas(@RequestParam String envio) {
+        return jdbc.sql("select status, desde, criado_em from alerta_prazo where envio_id = ? order by desde limit 100").param(envio)
+                .query((rs, i) -> new Alerta(rs.getString("status"), rs.getObject("desde", OffsetDateTime.class).toInstant(),
+                        rs.getObject("criado_em", OffsetDateTime.class).toInstant())).list();
+    }
+
     @GetMapping("/interno/avisos/revisao")
     ResponseEntity<List<EmRevisao>> emRevisao(@RequestHeader(name = "Authorization", defaultValue = "") String recebida) {
         if (!autorizado(recebida)) {
