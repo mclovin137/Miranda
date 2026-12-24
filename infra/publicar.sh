@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 versao=${1:?informe a versão (sha do commit)}
 [[ $versao =~ ^[0-9a-f]{40}$ ]] || { echo "versão inválida" >&2; exit 2; }
-test -f .env || { echo "crie infra/.env a partir de .env.exemplo" >&2; exit 1; }
+test -f .env || { echo "crie infra/.env a partir de .env.example" >&2; exit 1; }
 sed -i "s/^MIRANDA_VERSAO=.*/MIRANDA_VERSAO=$versao/" .env
 docker compose pull -q envios leitura reacao simulador
 docker compose up -d --remove-orphans --wait
