@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:miranda:evento-envio:v1",
+  "title": "Evento de envio (CloudEvents 1.0)",
+  "description": "Campos desconhecidos são permitidos: o consumidor deve ignorá-los. Dados pessoais nunca entram no evento.",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "subject",
+    "time",
+    "dataschema",
+    "datacontenttype",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^/transportadoras/[a-z0-9-]+$|^/miranda/reentrega$"
+    },
+    "type": {
+      "enum": [
+        "miranda.envio.Coletado",
+        "miranda.envio.EmTransito",
+        "miranda.envio.ChegouAoCentro",
+        "miranda.envio.SaiuParaEntrega",
+        "miranda.envio.Ocorrencia",
+        "miranda.envio.Entregue",
+        "miranda.envio.DevolucaoSolicitada",
+        "miranda.envio.Devolvido"
+      ]
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "Id do envio; é também a chave no Kafka."
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?Z$",
+      "description": "Instante do fato na origem, em UTC."
+    },
+    "dataschema": {
+      "const": "urn:miranda:evento-envio:v1"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "versaoenvio": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Posição do fato no histórico do envio."
+    },
+    "tardio": {
+      "type": "boolean"
+    },
+    "traceparent": {
+      "type": "string",
+      "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+    },
+    "data": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "miranda.envio.Coletado"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "envioId"
+            ],
+            "properties": {
+              "envioId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "miranda.envio.EmTransito"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "envioId"
+            ],
+            "properties": {
+              "envioId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "local": {
+                "type": "string",
+                "maxLength": 120
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "miranda.envio.ChegouAoCentro"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "envioId"
+            ],
+            "properties": {
+              "envioId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "local": {
+                "type": "string",
+                "maxLength": 120
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "miranda.envio.SaiuParaEntrega"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "envioId"
+            ],
+            "properties": {
+              "envioId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "miranda.envio.Ocorrencia"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "envioId",
+              "motivo"
+            ],
+            "properties": {
+              "envioId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "motivo": {
+                "enum": [
+                  "DESTINATARIO_AUSENTE",
+                  "ENDERECO_NAO_ENCONTRADO",
+                  "AVARIA"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "miranda.envio.Entregue"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "envioId"
+            ],
+            "properties": {
+              "envioId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "miranda.envio.DevolucaoSolicitada"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "envioId"
+            ],
+            "properties": {
+              "envioId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "miranda.envio.Devolvido"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "envioId"
+            ],
+            "properties": {
+              "envioId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
