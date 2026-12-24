@@ -1,0 +1,4 @@
+/* Tokens e componentes vêm do padrão visual do Puck; aqui só o que é próprio do painel. */
+@import '../../design/tokens.css';
+@import '../../design/base.css';
+@import '../../design/componentes.css';
