@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -79,6 +80,16 @@ class EnvioController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return historico;
+    }
+
+    record FatoGravado(long posicao, EventoPublicado evento) {}
+
+    /** Todo o histórico em páginas, para reconstruir projeções sem passar pelo Kafka. */
+    @GetMapping("/interno/historico")
+    List<FatoGravado> tudo(@RequestParam(defaultValue = "0") long apos, @RequestParam(defaultValue = "1000") int limite) {
+        return jdbc.sql("select posicao, " + EnvioServico.COLUNAS + " from envio_evento where posicao > ? order by posicao limit ?")
+                .params(apos, Math.clamp(limite, 1, 5000))
+                .query((rs, i) -> new FatoGravado(rs.getLong("posicao"), EnvioServico.ler(rs, i))).list();
     }
 
     /** POST para o CPF não aparecer em URL nem em log de acesso. */

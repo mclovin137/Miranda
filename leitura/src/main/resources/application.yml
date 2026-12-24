@@ -1,0 +1,21 @@
+spring:
+  application.name: leitura
+  datasource:
+    url: ${MIRANDA_DB_URL:jdbc:postgresql://localhost:5432/leitura}
+    username: ${MIRANDA_DB_USUARIO:leitura}
+    password: ${MIRANDA_DB_SENHA:}
+    hikari.maximum-pool-size: 8
+  kafka:
+    bootstrap-servers: ${MIRANDA_KAFKA:localhost:9092}
+    consumer:
+      group-id: leitura
+      auto-offset-reset: earliest
+      max-poll-records: 200
+    listener.ack-mode: batch
+server:
+  port: ${PORT:8082}
+  shutdown: graceful
+miranda:
+  token-interno: ${MIRANDA_TOKEN_INTERNO}
+  envios-url: ${MIRANDA_ENVIOS_URL:http://localhost:8081}
+management.endpoints.web.exposure.include: health

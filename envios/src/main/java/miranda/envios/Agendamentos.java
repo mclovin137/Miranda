@@ -1,9 +1,14 @@
 package miranda.envios;
 
 import java.time.Clock;
+import miranda.contratos.EventoPublicado;
+import org.apache.kafka.clients.admin.NewTopic;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.task.ThreadPoolTaskSchedulerBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -14,19 +19,37 @@ class Agendamentos {
         return Clock.systemUTC();
     }
 
+    @Bean
+    NewTopic topicoDeEnvios(@Value("${miranda.kafka.particoes}") int particoes, @Value("${miranda.kafka.replicas}") int replicas) {
+        return TopicBuilder.name(EventoPublicado.TOPICO).partitions(particoes).replicas(replicas).build();
+    }
+
+    /** Uma linha por agendamento: Kafka parado não pode atrasar a tradução dos eventos brutos. */
+    @Bean
+    ThreadPoolTaskSchedulerBuilder agendador() {
+        return new ThreadPoolTaskSchedulerBuilder().poolSize(3).threadNamePrefix("agendado-");
+    }
+
     /** Separado para os testes chamarem o processador no momento que quiserem. */
     @Component
     @ConditionalOnProperty(name = "miranda.agendamentos", havingValue = "true", matchIfMissing = true)
     static class Processar {
         private final ProcessadorDeBrutos processador;
+        private final PublicadorDaOutbox publicador;
 
-        Processar(ProcessadorDeBrutos processador) {
+        Processar(ProcessadorDeBrutos processador, PublicadorDaOutbox publicador) {
             this.processador = processador;
+            this.publicador = publicador;
         }
 
         @Scheduled(fixedDelayString = "${miranda.processador.intervalo}")
         void processar() {
             processador.processarPendentes();
+        }
+
+        @Scheduled(fixedDelayString = "${miranda.outbox.intervalo}")
+        void publicar() {
+            publicador.publicarPendentes();
         }
     }
 }

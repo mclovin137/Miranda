@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>miranda</groupId><artifactId>miranda</artifactId><version>0.1.0</version></parent>
+  <artifactId>ponta-a-ponta</artifactId>
+  <!-- Os três primeiros só ordenam o build: o teste executa os .jar como processos, não importa as classes. -->
+  <dependencies>
+    <dependency><groupId>miranda</groupId><artifactId>envios</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>miranda</groupId><artifactId>leitura</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>miranda</groupId><artifactId>reacao</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>miranda</groupId><artifactId>simulador</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>miranda</groupId><artifactId>contratos</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-kafka-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>io.zonky.test</groupId><artifactId>embedded-postgres</artifactId><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <executions><execution><goals><goal>integration-test</goal><goal>verify</goal></goals></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

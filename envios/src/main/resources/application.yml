@@ -5,6 +5,19 @@ spring:
     username: ${MIRANDA_DB_USUARIO:envios}
     password: ${MIRANDA_DB_SENHA:}
     hikari.maximum-pool-size: 8
+  kafka:
+    bootstrap-servers: ${MIRANDA_KAFKA:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+        linger.ms: 5
+        compression.type: gzip
+    # A recepção sobe e funciona com o Kafka fora do ar.
+    admin.fail-fast: false
 server:
   port: ${PORT:8081}
   shutdown: graceful
@@ -18,4 +31,10 @@ miranda:
   token-interno: ${MIRANDA_TOKEN_INTERNO}
   chave-cpf: ${MIRANDA_CHAVE_CPF}
   processador.intervalo: 200ms
+  outbox:
+    intervalo: 200ms
+    lote: 500
+  kafka:
+    particoes: 6
+    replicas: ${MIRANDA_KAFKA_REPLICAS:1}
 management.endpoints.web.exposure.include: health

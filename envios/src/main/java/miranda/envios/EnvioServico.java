@@ -74,6 +74,12 @@ class EnvioServico {
                 .params(e.envioId(), e.versao(), e.id(), e.tipo(), Eventos.VERSAO_DO_ESQUEMA, e.origem(), e.dados(), e.tardio(),
                         e.status().name(), e.tentativas(), e.traceparent(), utc(e.ocorridoEm()), eventoBrutoId)
                 .update();
+        jdbc.sql("""
+                insert into outbox (id, aggregateid, type, source, ocorrido_em, esquema, traceparent, payload, versao, tardio, status, tentativas)
+                values (?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?)""")
+                .params(e.id(), e.envioId(), e.tipo(), e.origem(), utc(e.ocorridoEm()), EventoPublicado.ESQUEMA, e.traceparent(),
+                        e.dados(), e.versao(), e.tardio(), e.status().name(), e.tentativas())
+                .update();
         jdbc.sql("update envio set versao = ? where id = ?").params(e.versao(), e.envioId()).update();
     }
 
