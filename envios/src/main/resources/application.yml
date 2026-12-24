@@ -1,0 +1,21 @@
+spring:
+  application.name: envios
+  datasource:
+    url: ${MIRANDA_DB_URL:jdbc:postgresql://localhost:5432/envios}
+    username: ${MIRANDA_DB_USUARIO:envios}
+    password: ${MIRANDA_DB_SENHA:}
+    hikari.maximum-pool-size: 8
+server:
+  port: ${PORT:8081}
+  shutdown: graceful
+miranda:
+  webhook:
+    # Um segredo por transportadora, com 32 caracteres ou mais. Sem eles a aplicação não sobe.
+    segredos:
+      veloz: ${MIRANDA_SEGREDO_VELOZ}
+      rotasul: ${MIRANDA_SEGREDO_ROTASUL}
+    corpo-maximo: 262144
+  token-interno: ${MIRANDA_TOKEN_INTERNO}
+  chave-cpf: ${MIRANDA_CHAVE_CPF}
+  processador.intervalo: 200ms
+management.endpoints.web.exposure.include: health
