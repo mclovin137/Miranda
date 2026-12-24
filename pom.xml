@@ -19,6 +19,7 @@
     <module>envios</module>
     <module>leitura</module>
     <module>reacao</module>
+    <module>ponta-a-ponta</module>
   </modules>
   <properties>
     <java.version>21</java.version>
