@@ -60,6 +60,21 @@ final class Processo implements AutoCloseable {
         return new Processo("kafka", java("-Xmx384m", "-cp", cp, "kafka.Kafka", config.toString()), Map.of(), pasta).iniciar();
     }
 
+    static Processo connect(int portaKafka, int portaPg, Path pasta) throws IOException {
+        Path infra = Path.of("..", "conector");
+        Path worker = pasta.resolve("connect.properties");
+        Files.writeString(worker, Files.readString(infra.resolve("connect.properties"))
+                + "\nbootstrap.servers=localhost:" + portaKafka
+                + "\noffset.storage.file.filename=" + pasta.resolve("connect.offsets").toString().replace('\\', '/')
+                + "\nlisteners=http://localhost:" + portaLivre() + "\n");
+        Path conector = pasta.resolve("outbox.properties");
+        Files.writeString(conector, Files.readString(infra.resolve("outbox.properties"))
+                + "\ndatabase.hostname=localhost\ndatabase.port=" + portaPg
+                + "\ndatabase.user=postgres\ndatabase.password=\ndatabase.dbname=envios\n");
+        return new Processo("connect", java("-Xmx384m", "-cp", infra.resolve(Path.of("target", "lib", "*")).toString(),
+                "org.apache.kafka.connect.cli.ConnectStandalone", worker.toString(), conector.toString()), Map.of(), pasta).iniciar();
+    }
+
     Processo iniciar() {
         ProcessBuilder b = new ProcessBuilder(comando).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
         b.environment().putAll(ambiente);

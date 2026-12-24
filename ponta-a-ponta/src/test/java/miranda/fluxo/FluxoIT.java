@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import miranda.simulador.Simulador;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,7 +25,7 @@ class FluxoIT {
     private static Ambiente sistema;
 
     @BeforeAll
-    static void subir() throws Exception { sistema = new Ambiente("envios", "leitura", "reacao"); }
+    static void subir() throws Exception { sistema = new Ambiente(Map.of(), "envios", "leitura", "reacao"); }
 
     @AfterAll
     static void descer() throws Exception { sistema.close(); }

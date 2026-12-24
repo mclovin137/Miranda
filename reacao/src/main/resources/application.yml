@@ -12,6 +12,7 @@ spring:
     consumer:
       # Grupo novo lê desde o início; o que já foi tratado é descartado pela inbox.
       auto-offset-reset: earliest
+    listener.observation-enabled: true
     streams:
       application-id: monitor-de-prazo
       replication-factor: ${MIRANDA_KAFKA_REPLICAS:1}
@@ -42,4 +43,9 @@ miranda:
       SAIU_PARA_ENTREGA: 6h
   kafka.particoes: 6
   kafka.replicas: ${MIRANDA_KAFKA_REPLICAS:1}
-management.endpoints.web.exposure.include: health
+management:
+  # Só a rede interna alcança esta porta; o proxy público libera apenas /webhooks e /api.
+  endpoints.web.exposure.include: health,prometheus
+  tracing.sampling.probability: ${MIRANDA_TRACE_AMOSTRA:0.1}
+  otlp.metrics.export.enabled: false
+  # Traces só saem com MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT definido.

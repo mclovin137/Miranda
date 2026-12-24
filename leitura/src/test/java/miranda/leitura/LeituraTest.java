@@ -170,6 +170,18 @@ class LeituraTest {
     }
 
     @Test
+    void limpezaSoApagaEnvioSemNovidadeEQuandoConfigurada() {
+        historia("VELHO", "Goiania").forEach(projecao::aplicar);
+        historia("NOVO", "Goiania").forEach(projecao::aplicar);
+        jdbc.sql("update linha_do_tempo set projetado_em = now() - interval '31 days' where envio_id = 'VELHO' or versao = 1").update();
+        projecao.limpar();
+        assertThat(contar("painel_envio")).isEqualTo(2);
+        new Projecao(jdbc, Duration.ofDays(30)).limpar();
+        assertThat(ids("/api/envios")).containsExactly("NOVO");
+        assertThat(contar("linha_do_tempo")).isEqualTo(4);
+    }
+
+    @Test
     void tokenCurtoNaoSobe() {
         assertThatThrownBy(() -> new Configuracao("curto", "")).isInstanceOf(IllegalArgumentException.class);
         assertThat(new Configuracao(TOKEN, "").toString()).doesNotContain(TOKEN);
@@ -201,7 +213,7 @@ class LeituraTest {
     private String retrato() {
         return jdbc.sql("""
                 select (select string_agg(p::text, E'\\n' order by envio_id) from painel_envio p)
-                    || (select string_agg(l::text, E'\\n' order by envio_id, versao) from linha_do_tempo l)""").query(String.class).single();
+                    || (select string_agg((to_jsonb(l) - 'projetado_em')::text, E'\\n' order by envio_id, versao) from linha_do_tempo l)""").query(String.class).single();
     }
 
     private long contar(String tabela) { return jdbc.sql("select count(*) from " + tabela).query(Long.class).single(); }

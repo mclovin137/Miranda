@@ -1,11 +1,15 @@
 package miranda.leitura;
 
 import java.time.ZoneOffset;
+import java.time.Duration;
 import miranda.contratos.EventoEnvio.Registrado;
 import miranda.contratos.EventoPublicado;
 import miranda.contratos.Eventos;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Aplica um fato ao painel. Repetir ou trocar a ordem não muda o resultado final: a linha do tempo é única por
@@ -17,8 +21,26 @@ class Projecao {
 
     private final JdbcClient jdbc;
 
-    Projecao(JdbcClient jdbc) {
+    private final Duration retencao;
+
+    Projecao(JdbcClient jdbc, @Value("${miranda.retencao-envios}") Duration retencao) {
         this.jdbc = jdbc;
+        this.retencao = retencao;
+    }
+
+    /** Acompanha a limpeza de demonstração de envios. Desligada quando não há retenção configurada. */
+    @Scheduled(cron = "0 45 3 * * *")
+    @Transactional
+    public void limpar() {
+        if (retencao == null) {
+            return;
+        }
+        double segundos = retencao.toSeconds();
+        jdbc.sql("""
+                delete from painel_envio p where not exists (
+                    select 1 from linha_do_tempo l where l.envio_id = p.envio_id and l.projetado_em > now() - make_interval(secs => ?))""")
+                .param(segundos).update();
+        jdbc.sql("delete from linha_do_tempo l where not exists (select 1 from painel_envio p where p.envio_id = l.envio_id)").update();
     }
 
     void aplicar(EventoPublicado e) {

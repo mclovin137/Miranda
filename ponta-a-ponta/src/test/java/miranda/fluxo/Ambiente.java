@@ -33,13 +33,15 @@ final class Ambiente implements AutoCloseable {
     private final Map<String, Integer> portas = new TreeMap<>();
     private final Map<String, JdbcClient> bancos = new TreeMap<>();
     private final Map<String, Processo> aplicacoes = new TreeMap<>();
+    private final int portaKafka;
     final Processo kafka;
 
-    Ambiente(String... nomes) throws IOException, InterruptedException {
+    /** @param extras variáveis de ambiente além das padrão, iguais para todas as aplicações */
+    Ambiente(Map<String, String> extras, String... nomes) throws IOException, InterruptedException {
         pasta = Files.createDirectories(Path.of("target", "processos", Long.toString(System.nanoTime())).toAbsolutePath());
-        pg = EmbeddedPostgres.start();
+        pg = EmbeddedPostgres.builder().setServerConfig("wal_level", "logical").start();
         JdbcClient admin = banco("postgres");
-        int portaKafka = Processo.portaLivre();
+        portaKafka = Processo.portaLivre();
         kafka = Processo.kafka(portaKafka, pasta);
         for (String nome : nomes) {
             portas.put(nome, Processo.portaLivre());
@@ -47,14 +49,16 @@ final class Ambiente implements AutoCloseable {
         for (String nome : nomes) {
             admin.sql("create database " + nome).update();
             bancos.put(nome, banco(nome));
-            aplicacoes.put(nome, Processo.aplicacao(nome, Map.ofEntries(
+            Map<String, String> ambiente = new TreeMap<>(extras);
+            ambiente.putAll(Map.ofEntries(
                     entry("PORT", portas.get(nome).toString()),
                     entry("MIRANDA_DB_URL", pg.getJdbcUrl("postgres", nome)), entry("MIRANDA_DB_USUARIO", "postgres"),
                     entry("MIRANDA_KAFKA", "localhost:" + portaKafka),
                     entry("MIRANDA_ENVIOS_URL", "http://localhost:" + portas.get("envios")),
                     entry("MIRANDA_ESTADO_DIR", pasta.resolve("streams").toString()), entry("MIRANDA_PRAZO_VERIFICACAO", "1s"),
                     entry("MIRANDA_SEGREDO_VELOZ", SEGREDO), entry("MIRANDA_SEGREDO_ROTASUL", SEGREDO),
-                    entry("MIRANDA_TOKEN_INTERNO", TOKEN), entry("MIRANDA_CHAVE_CPF", "chave-de-cpf-de-teste-com-32-caracteres")), pasta));
+                    entry("MIRANDA_TOKEN_INTERNO", TOKEN), entry("MIRANDA_CHAVE_CPF", "chave-de-cpf-de-teste-com-32-caracteres")));
+            aplicacoes.put(nome, Processo.aplicacao(nome, ambiente, pasta));
         }
         esperarSaudaveis();
     }
@@ -67,6 +71,11 @@ final class Ambiente implements AutoCloseable {
         aplicacoes.keySet().forEach(nome -> await("saúde de " + nome + ", ver " + pasta).atMost(Duration.ofSeconds(90))
                 .pollInterval(Duration.ofMillis(300)).ignoreExceptions()
                 .until(() -> get(nome, "/actuator/health").statusCode() == 200));
+    }
+
+    /** Kafka Connect com o conector de conector/, trocando só os endereços. */
+    Processo iniciarDebezium() throws IOException {
+        return Processo.connect(portaKafka, pg.getPort(), pasta);
     }
 
     Processo app(String nome) { return aplicacoes.get(nome); }

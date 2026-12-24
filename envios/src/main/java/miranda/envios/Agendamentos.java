@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 
 @Configuration
 class Agendamentos {
+    enum Modo { CONSULTA, DEBEZIUM }
+
     @Bean
     Clock relogio() {
         return Clock.systemUTC();
@@ -37,11 +39,16 @@ class Agendamentos {
         private final ProcessadorDeBrutos processador;
         private final PublicadorDaOutbox publicador;
         private final Reentrega reentrega;
+        private final Limpeza limpeza;
+        private final boolean publicarPorConsulta;
 
-        Processar(ProcessadorDeBrutos processador, PublicadorDaOutbox publicador, Reentrega reentrega) {
+        Processar(ProcessadorDeBrutos processador, PublicadorDaOutbox publicador, Reentrega reentrega,
+                  Limpeza limpeza, @Value("${miranda.outbox.modo}") Modo modo) {
             this.processador = processador;
             this.publicador = publicador;
             this.reentrega = reentrega;
+            this.limpeza = limpeza;
+            this.publicarPorConsulta = modo == Modo.CONSULTA;
         }
 
         @Scheduled(fixedDelayString = "${miranda.processador.intervalo}")
@@ -51,12 +58,19 @@ class Agendamentos {
 
         @Scheduled(fixedDelayString = "${miranda.outbox.intervalo}")
         void publicar() {
-            publicador.publicarPendentes();
+            if (publicarPorConsulta) {
+                publicador.publicarPendentes();
+            }
         }
 
         @Scheduled(fixedDelayString = "${miranda.reentrega.verificacao}")
         void escalar() {
             reentrega.escalarVencidos();
+        }
+
+        @Scheduled(cron = "0 30 3 * * *")
+        void limpar() {
+            limpeza.limpar();
         }
     }
 }

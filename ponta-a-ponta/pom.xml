@@ -5,11 +5,12 @@
   <modelVersion>4.0.0</modelVersion>
   <parent><groupId>miranda</groupId><artifactId>miranda</artifactId><version>0.1.0</version></parent>
   <artifactId>ponta-a-ponta</artifactId>
-  <!-- Os três primeiros só ordenam o build: o teste executa os .jar como processos, não importa as classes. -->
+  <!-- Os quatro primeiros só ordenam o build: o teste executa os .jar como processos, não importa as classes. -->
   <dependencies>
     <dependency><groupId>miranda</groupId><artifactId>envios</artifactId><version>${project.version}</version><scope>test</scope></dependency>
     <dependency><groupId>miranda</groupId><artifactId>leitura</artifactId><version>${project.version}</version><scope>test</scope></dependency>
     <dependency><groupId>miranda</groupId><artifactId>reacao</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>miranda</groupId><artifactId>conector</artifactId><version>${project.version}</version><type>pom</type><scope>test</scope><exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
     <dependency><groupId>miranda</groupId><artifactId>simulador</artifactId><scope>test</scope></dependency>
     <dependency><groupId>miranda</groupId><artifactId>contratos</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-kafka-test</artifactId><scope>test</scope></dependency>
