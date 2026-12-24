@@ -17,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.kafka.test.EmbeddedKafkaKraftBroker;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -26,6 +27,7 @@ abstract class BaseDeTeste {
     static final String SEGREDO = "segredo-de-teste-com-32-caracteres!!";
     static final String TOKEN = "token-interno-de-teste-com-32-caracteres";
     private static final EmbeddedPostgres PG = iniciar();
+    static final EmbeddedKafkaKraftBroker KAFKA = kafka();
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
     @Autowired JdbcClient jdbc;
@@ -40,10 +42,17 @@ abstract class BaseDeTeste {
         }
     }
 
+    private static EmbeddedKafkaKraftBroker kafka() {
+        EmbeddedKafkaKraftBroker kafka = new EmbeddedKafkaKraftBroker(1, 1);
+        kafka.afterPropertiesSet();
+        return kafka;
+    }
+
     @DynamicPropertySource
     static void propriedades(DynamicPropertyRegistry r) {
         r.add("spring.datasource.url", () -> PG.getJdbcUrl("postgres", "postgres"));
         r.add("spring.datasource.username", () -> "postgres");
+        r.add("spring.kafka.bootstrap-servers", KAFKA::getBrokersAsString);
         r.add("MIRANDA_SEGREDO_VELOZ", () -> SEGREDO);
         r.add("MIRANDA_SEGREDO_ROTASUL", () -> SEGREDO);
         r.add("MIRANDA_TOKEN_INTERNO", () -> TOKEN);
@@ -52,7 +61,7 @@ abstract class BaseDeTeste {
 
     @BeforeEach
     void limpar() {
-        jdbc.sql("truncate evento_bruto, envio, destinatario restart identity cascade").update();
+        jdbc.sql("truncate evento_bruto, envio, destinatario, outbox restart identity cascade").update();
     }
 
     HttpResponse<String> webhook(String transportadora, String corpo) {
