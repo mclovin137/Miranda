@@ -119,7 +119,7 @@ services:
       MIRANDA_SEGREDO_VELOZ: ${MIRANDA_SEGREDO_VELOZ:?}
       MIRANDA_SEGREDO_ROTASUL: ${MIRANDA_SEGREDO_ROTASUL:?}
       MIRANDA_ENVIOS_POR_DIA: 30
-    healthcheck: { disable: true }
+    healthcheck: { test: [CMD, 'true'] }
     depends_on: { envios: { condition: service_healthy } }
     mem_limit: 160m
 

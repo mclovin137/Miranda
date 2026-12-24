@@ -6,8 +6,8 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.SplittableRandom;
 import java.util.random.RandomGenerator;
-import java.util.random.RandomGeneratorFactory;
 
 /**
  * Gera lotes de webhooks de duas transportadoras fictícias. A mesma semente produz a mesma saída, com
@@ -40,8 +40,8 @@ public final class Simulador {
 
     public Simulador(Config config) {
         this.config = config;
-        // Algoritmo fixado por nome: o padrão da JVM pode mudar e quebrar a reprodução pela semente.
-        this.sorteio = RandomGeneratorFactory.of("L64X128MixRandom").create(config.semente());
+        // Algoritmo fixo e presente em java.base: os demais ficam num módulo que as imagens JRE não trazem.
+        this.sorteio = new SplittableRandom(config.semente());
     }
 
     public List<Chamada> gerar() {

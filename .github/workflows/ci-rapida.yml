@@ -93,6 +93,9 @@ jobs:
           # Em projetos Node, lint.sh já instalou pelo lockfile neste mesmo job.
           PUCK_NODE_DEPS_PREINSTALLED: "true"
         run: scripts/ci/test-review.sh
+      - name: Erros das aplicações nos testes ponta a ponta
+        if: failure()
+        run: grep -rhE -A3 ' ERROR |WARN .*(monitor|outbox)' ponta-a-ponta/target/processos --include='*.log' | cut -c1-400 | tail -80 || true
 
   gate-rapida:
     name: gate-rapida
