@@ -11,7 +11,8 @@ create table evento_bruto (
                      check (situacao in ('PENDENTE', 'APLICADO', 'REPETIDO', 'REVISAO')),
     processado_em    timestamptz,
     traceparent      varchar(55),
-    check ((situacao = 'PENDENTE') = (processado_em is null))
+    check ((situacao = 'PENDENTE') = (processado_em is null)),
+    unique (transportadora, assinatura)       -- requisição capturada e reenviada não ocupa espaço novo
 );
 create index evento_bruto_pendente on evento_bruto (id) where situacao = 'PENDENTE';
 
@@ -38,21 +39,30 @@ create table envio_evento (
     evento_id       uuid        not null unique,
     tipo            varchar(80) not null,
     esquema_versao  smallint    not null,
+    origem          varchar(80) not null,
     payload         jsonb       not null,
     tardio          boolean     not null,
+    status          varchar(20) not null,     -- estado do envio depois deste fato
+    tentativas      int         not null,
+    traceparent     varchar(55),
     ocorrido_em     timestamptz not null,
     gravado_em      timestamptz not null default now(),
     evento_bruto_id bigint      references evento_bruto on delete set null,
+    posicao         bigint generated always as identity unique,  -- ordem de leitura na reconstrução
     primary key (envio_id, versao)
 );
+create index envio_evento_bruto on envio_evento (evento_bruto_id);
 
 create table evento_revisao (
     id               bigint generated always as identity primary key,
-    evento_bruto_id  bigint       not null unique references evento_bruto,
-    motivo           varchar(40)  not null check (motivo in ('ENVIO_DESCONHECIDO', 'CODIGO_DESCONHECIDO', 'FORMATO_INVALIDO')),
+    evento_bruto_id  bigint       not null references evento_bruto,
+    item             int          not null,       -- posição do fato dentro do lote recebido
+    motivo           varchar(40)  not null check (motivo in ('ENVIO_DESCONHECIDO', 'CODIGO_DESCONHECIDO', 'FORMATO_INVALIDO',
+                                                             'HORARIO_FUTURO', 'ERRO_INTERNO')),
     detalhe          varchar(500),
     criado_em        timestamptz  not null default now(),
-    resolvido_em     timestamptz
+    resolvido_em     timestamptz,
+    unique (evento_bruto_id, item)
 );
 
 -- O histórico só cresce: alterar um fato é sempre erro. A única exceção é soltar a referência ao evento
