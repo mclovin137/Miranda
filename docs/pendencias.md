@@ -7,7 +7,7 @@ Tudo o que podia ser escrito e provado sem conta externa está feito. Atualizado
 | Item | O que fazer | Libera |
 |---|---|---|
 | Branch padrão | Settings > General: trocar `main` por `dev`. Em Rules, exigir `gate-rapida` na `dev` e `gate` na `main` | Fluxo do Puck |
-| Merge dos PRs | Integrar a pilha na ordem dos números, depois `dev → main` | Tasks concluídas |
+| Merge dos PRs | Integrar nesta ordem: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 15 e 14. Apagar a branch a cada merge, para o GitHub apontar o PR seguinte para `dev`. Depois, `dev → main` | Tasks concluídas |
 | Revisão humana e do Neo | Ler os pontos de segurança: webhook, token interno, dados pessoais, workflows | Promoção para `main` |
 | ADR 001 a 004 | Aceitar ou mudar | — |
 | Secret `NVD_API_KEY` | Chave gratuita em nvd.nist.gov/developers | `security-review` da CI completa, que falha sem ela |
