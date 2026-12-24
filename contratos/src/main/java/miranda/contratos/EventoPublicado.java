@@ -45,7 +45,7 @@ public record EventoPublicado(UUID id, String origem, String tipo, String envioI
         return new EventoPublicado(UUID.fromString(exigir(c, "ce_id")), exigir(c, "ce_source"), exigir(c, "ce_type"),
                 exigir(c, "ce_subject"), instante(exigir(c, "ce_time")), Long.parseLong(exigir(c, "ce_versaoenvio")),
                 Boolean.parseBoolean(exigir(c, "ce_tardio")), Status.valueOf(exigir(c, "ce_statusenvio")),
-                Integer.parseInt(exigir(c, "ce_tentativas")), c.get("ce_traceparent"), dados);
+                Integer.parseInt(exigir(c, "ce_tentativas")), opcional(c.get("ce_traceparent")), dados);
     }
 
     private static Instant instante(String valor) {
@@ -54,6 +54,11 @@ public record EventoPublicado(UUID id, String origem, String tipo, String envioI
         } catch (java.time.DateTimeException e) {
             throw new IllegalArgumentException("ce_time inválido: " + valor, e);
         }
+    }
+
+    /** O Debezium envia o cabeçalho vazio quando a coluna é nula. */
+    private static String opcional(String valor) {
+        return valor == null || valor.isBlank() ? null : valor;
     }
 
     private static String exigir(Map<String, String> c, String nome) {

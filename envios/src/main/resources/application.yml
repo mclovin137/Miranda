@@ -35,10 +35,22 @@ miranda:
     verificacao: 1m
     nova-tentativa: ${MIRANDA_PRAZO_TENTATIVA:24h}
     devolucao: ${MIRANDA_PRAZO_DEVOLUCAO:72h}
+  retencao:
+    # Evento bruto já aplicado e outbox já publicada.
+    transitorios: 7d
+    # Só para demonstração: apaga envios sem novidade há esse tempo. Vazio desliga.
+    envios: ${MIRANDA_RETENCAO_ENVIOS:}
   outbox:
+    # consulta: a aplicação publica. debezium: o Kafka Connect lê o log do PostgreSQL (pasta conector).
+    modo: ${MIRANDA_OUTBOX_MODO:consulta}
     intervalo: 200ms
     lote: 500
   kafka:
     particoes: 6
     replicas: ${MIRANDA_KAFKA_REPLICAS:1}
-management.endpoints.web.exposure.include: health
+management:
+  # Só a rede interna alcança esta porta; o proxy público libera apenas /webhooks e /api.
+  endpoints.web.exposure.include: health,prometheus
+  tracing.sampling.probability: ${MIRANDA_TRACE_AMOSTRA:0.1}
+  otlp.metrics.export.enabled: false
+  # Traces só saem com MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT definido.
