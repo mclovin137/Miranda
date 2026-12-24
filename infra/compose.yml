@@ -51,6 +51,8 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # As aplicações criam os tópicos com o número certo de partições. Criação automática faria com uma só.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       # Retenção curta: a reconstrução lê o PostgreSQL. Precisa cobrir o maior tempo que um consumidor pode ficar parado.
       KAFKA_LOG_RETENTION_HOURS: 72
       KAFKA_LOG_SEGMENT_BYTES: 67108864
