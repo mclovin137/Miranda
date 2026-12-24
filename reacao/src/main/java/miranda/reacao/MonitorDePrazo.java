@@ -49,7 +49,8 @@ final class MonitorDePrazo {
     static void acrescentar(Topology t, Configuracao.Prazo config) {
         t.addSource("envios", new StringDeserializer(), new StringDeserializer(), EventoPublicado.TOPICO);
         t.addProcessor("prazo", () -> new Verificador(config), "envios");
-        t.addStateStore(Stores.keyValueStoreBuilder(Stores.persistentKeyValueStore(ESTADO), Serdes.String(), Serdes.String()), "prazo");
+        // Em memória, refeito pelo tópico de changelog. São poucos bytes por envio, e o RocksDB exigiria código nativo no disco.
+        t.addStateStore(Stores.keyValueStoreBuilder(Stores.inMemoryKeyValueStore(ESTADO), Serdes.String(), Serdes.String()), "prazo");
         t.addSink("alertas", TOPICO_DE_ALERTAS, new StringSerializer(), new StringSerializer(), "prazo");
     }
 

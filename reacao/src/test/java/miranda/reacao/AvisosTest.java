@@ -20,6 +20,7 @@ import java.util.stream.IntStream;
 import miranda.contratos.Envio;
 import miranda.contratos.EventoPublicado;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.streams.errors.StreamsUncaughtExceptionHandler.StreamThreadExceptionResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +28,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.kafka.config.StreamsBuilderFactoryBean;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.test.EmbeddedKafkaKraftBroker;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -52,6 +54,7 @@ class AvisosTest {
     @Autowired KafkaTemplate<String, String> kafka;
     @Autowired EnviadorDeAvisos enviador;
     @Autowired Configuracao configuracao;
+    @Autowired StreamsBuilderFactoryBean monitor;
     @Value("${local.server.port}") int porta;
 
     @DynamicPropertySource
@@ -163,6 +166,20 @@ class AvisosTest {
         await().pollDelay(Duration.ofSeconds(2)).until(() -> true);
         assertThat(jdbc.sql("select envio_id || status from alerta_prazo").query(String.class).list()).containsExactly("PARADOSAIU_PARA_ENTREGA");
         assertThat(get("/api/alertas?envio=PARADO", null).body()).contains("SAIU_PARA_ENTREGA");
+    }
+
+    @Test
+    void monitorParadoDerrubaASaude() {
+        assertThat(PrazoConfiguracao.reiniciar(new IllegalStateException("teste")))
+                .isEqualTo(StreamThreadExceptionResponse.REPLACE_THREAD);
+        await().atMost(Duration.ofSeconds(30)).until(() -> get("/actuator/health", null).statusCode() == 200);
+        monitor.stop();
+        try {
+            assertThat(get("/actuator/health", null).statusCode()).isEqualTo(503);
+        } finally {
+            monitor.start();
+        }
+        await().atMost(Duration.ofSeconds(30)).until(() -> get("/actuator/health", null).statusCode() == 200);
     }
 
     @Test
