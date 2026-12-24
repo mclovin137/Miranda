@@ -5,10 +5,23 @@
   <modelVersion>4.0.0</modelVersion>
   <parent><groupId>miranda</groupId><artifactId>miranda</artifactId><version>0.1.0</version></parent>
   <artifactId>simulador</artifactId>
+  <properties><start-class>miranda.simulador.Alimentador</start-class></properties>
   <dependencies>
     <dependency><groupId>miranda</groupId><artifactId>contratos</artifactId></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId><scope>test</scope></dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <!-- Jar executável à parte: o normal continua servindo de dependência para os testes. -->
+        <executions><execution><id>repackage</id><goals><goal>repackage</goal></goals>
+          <configuration><classifier>executavel</classifier></configuration>
+        </execution></executions>
+      </plugin>
+    </plugins>
+  </build>
 
 </project>
