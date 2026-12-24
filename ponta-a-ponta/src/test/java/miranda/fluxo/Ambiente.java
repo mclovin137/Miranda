@@ -31,6 +31,9 @@ final class Ambiente implements AutoCloseable {
     private static final boolean FIXAS = Boolean.getBoolean("miranda.portas-fixas");
     private static final Map<String, Integer> PADRAO = Map.of("envios", 8081, "leitura", 8082, "reacao", 8083);
 
+    /** Chave de {@code extras}: as aplicações sobem com o broker parado, antes de existir qualquer tópico. */
+    static final String SEM_KAFKA = "SEM_KAFKA";
+
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final Path pasta;
     private final EmbeddedPostgres pg;
@@ -47,6 +50,9 @@ final class Ambiente implements AutoCloseable {
         JdbcClient admin = banco("postgres");
         portaKafka = Processo.portaLivre();
         kafka = Processo.kafka(portaKafka, pasta);
+        if (extras.containsKey(SEM_KAFKA)) {
+            kafka.matar();
+        }
         for (String nome : nomes) {
             portas.put(nome, FIXAS ? PADRAO.get(nome) : Processo.portaLivre());
         }

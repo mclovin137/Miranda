@@ -12,6 +12,9 @@ spring:
     consumer:
       # Grupo novo lê desde o início; o que já foi tratado é descartado pela inbox.
       auto-offset-reset: earliest
+      properties:
+        allow.auto.create.topics: false
+        metadata.max.age.ms: 30000
     listener.observation-enabled: true
     streams:
       application-id: monitor-de-prazo
