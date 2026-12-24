@@ -43,6 +43,9 @@ public record Envio(String id, Status status, Instant ultimoFatoEm, int tentativ
         }
         int novasTentativas = evento instanceof EventoEnvio.Ocorrencia o && o.motivo().contaTentativa()
                 ? tentativas + 1 : tentativas;
+        if (evento instanceof EventoEnvio.Registrado) {
+            return new Resultado(new Envio(id, status, ultimoFatoEm, tentativas, devolucaoSolicitada, versao + 1), false);
+        }
         if (evento instanceof EventoEnvio.DevolucaoSolicitada) {
             return new Resultado(new Envio(id, status, ultimoFatoEm, novasTentativas, true, versao + 1), false);
         }
@@ -61,6 +64,7 @@ public record Envio(String id, Status status, Instant ultimoFatoEm, int tentativ
 
     private Status destino(EventoEnvio evento) {
         return switch (evento) {
+            case EventoEnvio.Registrado r -> status;
             case EventoEnvio.Coletado c -> Status.COLETADO;
             case EventoEnvio.EmTransito t -> Status.EM_TRANSITO;
             case EventoEnvio.ChegouAoCentro c -> Status.NO_CENTRO;

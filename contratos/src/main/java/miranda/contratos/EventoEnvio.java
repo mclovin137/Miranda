@@ -9,6 +9,9 @@ public sealed interface EventoEnvio {
     /** Quando o fato aconteceu, segundo a origem (não quando chegou à Miranda). */
     Instant ocorridoEm();
 
+    /** Cadastro do envio na Miranda. É o primeiro fato e não mexe no relógio do rastreamento. */
+    record Registrado(String envioId, Instant ocorridoEm, String transportadora, String cidadeDestino) implements EventoEnvio {}
+
     record Coletado(String envioId, Instant ocorridoEm) implements EventoEnvio {}
 
     record EmTransito(String envioId, Instant ocorridoEm, String local) implements EventoEnvio {}
