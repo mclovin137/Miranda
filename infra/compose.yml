@@ -1,0 +1,138 @@
+# Sistema completo numa máquina. Só o Caddy abre portas. Soma dos limites: cerca de 3,3 GB.
+name: miranda
+
+x-app: &app
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [interna]
+  logging: &logs { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${SENHA_POSTGRES:?}
+      SENHA_ENVIOS: ${SENHA_ENVIOS:?}
+      SENHA_LEITURA: ${SENHA_LEITURA:?}
+      SENHA_REACAO: ${SENHA_REACAO:?}
+    command: [postgres, -c, shared_buffers=128MB, -c, max_connections=60, -c, wal_level=logical, -c, max_slot_wal_keep_size=2GB]
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./postgres/criar-bancos.sh:/docker-entrypoint-initdb.d/criar-bancos.sh:ro
+    healthcheck: { test: [CMD-SHELL, "pg_isready -U postgres -d reacao"], interval: 5s, timeout: 3s, retries: 20 }
+    mem_limit: 512m
+    networks: [interna]
+    logging: *logs
+
+  kafka:
+    image: apache/kafka:4.3.0
+    restart: unless-stopped
+    environment:
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_NODE_ID: 1
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Retenção curta: a reconstrução lê o PostgreSQL. Precisa cobrir o maior tempo que um consumidor pode ficar parado.
+      KAFKA_LOG_RETENTION_HOURS: 72
+      KAFKA_LOG_SEGMENT_BYTES: 67108864
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    volumes: [kafka:/var/lib/kafka/data]
+    healthcheck: { test: [CMD-SHELL, "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"], interval: 15s, timeout: 14s, retries: 10, start_period: 20s }
+    mem_limit: 768m
+    networks: [interna]
+    logging: *logs
+
+  envios:
+    <<: *app
+    image: ghcr.io/mclovin137/miranda-envios:${MIRANDA_VERSAO:-latest}
+    environment:
+      PORT: 8080
+      MIRANDA_KAFKA: kafka:9092
+      MIRANDA_TOKEN_INTERNO: ${MIRANDA_TOKEN_INTERNO:?}
+      MIRANDA_RETENCAO_ENVIOS: 30d
+      MIRANDA_DB_URL: jdbc:postgresql://postgres:5432/envios
+      MIRANDA_DB_USUARIO: envios
+      MIRANDA_DB_SENHA: ${SENHA_ENVIOS:?}
+      MIRANDA_SEGREDO_VELOZ: ${MIRANDA_SEGREDO_VELOZ:?}
+      MIRANDA_SEGREDO_ROTASUL: ${MIRANDA_SEGREDO_ROTASUL:?}
+      MIRANDA_CHAVE_CPF: ${MIRANDA_CHAVE_CPF:?}
+    # Não espera o Kafka: a recepção funciona sem ele.
+    depends_on: { postgres: { condition: service_healthy } }
+    mem_limit: 512m
+
+  leitura:
+    <<: *app
+    image: ghcr.io/mclovin137/miranda-leitura:${MIRANDA_VERSAO:-latest}
+    environment:
+      PORT: 8080
+      MIRANDA_KAFKA: kafka:9092
+      MIRANDA_TOKEN_INTERNO: ${MIRANDA_TOKEN_INTERNO:?}
+      MIRANDA_RETENCAO_ENVIOS: 30d
+      MIRANDA_ENVIOS_URL: http://envios:8080
+      MIRANDA_DB_URL: jdbc:postgresql://postgres:5432/leitura
+      MIRANDA_DB_USUARIO: leitura
+      MIRANDA_DB_SENHA: ${SENHA_LEITURA:?}
+    depends_on: { postgres: { condition: service_healthy }, kafka: { condition: service_healthy } }
+    mem_limit: 512m
+
+  reacao:
+    <<: *app
+    image: ghcr.io/mclovin137/miranda-reacao:${MIRANDA_VERSAO:-latest}
+    environment:
+      PORT: 8080
+      MIRANDA_KAFKA: kafka:9092
+      MIRANDA_TOKEN_INTERNO: ${MIRANDA_TOKEN_INTERNO:?}
+      MIRANDA_DB_URL: jdbc:postgresql://postgres:5432/reacao
+      MIRANDA_DB_USUARIO: reacao
+      MIRANDA_DB_SENHA: ${SENHA_REACAO:?}
+      # O estado do Streams é refeito pelo tópico de changelog, por isso pode ficar em memória.
+      MIRANDA_ESTADO_DIR: /tmp/streams
+    depends_on: { postgres: { condition: service_healthy }, kafka: { condition: service_healthy } }
+    mem_limit: 640m
+
+  simulador:
+    <<: *app
+    image: ghcr.io/mclovin137/miranda-simulador:${MIRANDA_VERSAO:-latest}
+    environment:
+      MIRANDA_ENVIOS_URL: http://envios:8080
+      MIRANDA_TOKEN_INTERNO: ${MIRANDA_TOKEN_INTERNO:?}
+      MIRANDA_SEGREDO_VELOZ: ${MIRANDA_SEGREDO_VELOZ:?}
+      MIRANDA_SEGREDO_ROTASUL: ${MIRANDA_SEGREDO_ROTASUL:?}
+      MIRANDA_ENVIOS_POR_DIA: 30
+    depends_on: [envios]
+    mem_limit: 160m
+
+  # Na VM que já tem o Caddy do Ariel, não use este perfil: importe infra/Caddyfile nele e ligue-o à rede miranda_interna.
+  caddy:
+    image: caddy:2
+    profiles: [caddy]
+    restart: unless-stopped
+    environment: { MIRANDA_DOMINIO: "${MIRANDA_DOMINIO:?}" }
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    mem_limit: 128m
+    networks: [interna]
+    logging: *logs
+
+networks:
+  interna:
+
+volumes:
+  postgres:
+  kafka:
+  caddy:

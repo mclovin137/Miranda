@@ -1,6 +1,6 @@
 # ADR 001: fato sempre gravado, estado decidido à parte
 
-**Situação:** proposta (24/12/2026). Os dois primeiros itens vêm da especificação; os três últimos são escolhas feitas na implementação e aguardam o dono.
+**Situação:** proposta (24/12/2026). Os itens 1 e 2 vêm da especificação; os itens 3 a 5 são escolhas feitas na implementação e aguardam o dono.
 
 A máquina de estados do caderno recusava casos reais: etapa pulada, avaria em trânsito, entrega logo após ocorrência, volta ao centro. A regra passa a ser:
 
