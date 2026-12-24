@@ -6,46 +6,44 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.0.10</version>
+    <version>4.2.0</version>
     <relativePath/>
   </parent>
-  <groupId>app</groupId>
-  <artifactId>app</artifactId>
+  <groupId>miranda</groupId>
+  <artifactId>miranda</artifactId>
   <version>0.1.0</version>
+  <packaging>pom</packaging>
+  <modules>
+    <module>contratos</module>
+    <module>simulador</module>
+    <module>envios</module>
+    <module>leitura</module>
+    <module>reacao</module>
+  </modules>
   <properties>
     <java.version>21</java.version>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <embedded-postgres.version>2.2.3</embedded-postgres.version>
+    <json-schema-validator.version>3.0.0</json-schema-validator.version>
   </properties>
-  <dependencies>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-webmvc</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-test</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-webmvc-test</artifactId>
-      <scope>test</scope>
-    </dependency>
-  </dependencies>
+  <dependencyManagement>
+    <dependencies>
+      <dependency><groupId>miranda</groupId><artifactId>contratos</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>miranda</groupId><artifactId>simulador</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>io.zonky.test</groupId><artifactId>embedded-postgres</artifactId><version>${embedded-postgres.version}</version></dependency>
+      <dependency><groupId>com.networknt</groupId><artifactId>json-schema-validator</artifactId><version>${json-schema-validator.version}</version></dependency>
+    </dependencies>
+  </dependencyManagement>
   <build>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>3.16.0</version>
         <configuration>
           <release>21</release>
           <showWarnings>true</showWarnings>
-          <compilerArgs>
-            <arg>-Xlint:all</arg>
-            <arg>-Werror</arg>
-          </compilerArgs>
+          <compilerArgs><arg>-Xlint:all,-processing,-serial</arg><arg>-Werror</arg></compilerArgs>
         </configuration>
       </plugin>
       <plugin>
@@ -61,17 +59,11 @@
               <rules><rule>
                 <element>CLASS</element>
                 <excludes><exclude>*Aplicacao</exclude></excludes>
-                <limits><limit>
-                  <counter>LINE</counter><value>COVEREDRATIO</value><minimum>0.70</minimum>
-                </limit></limits>
+                <limits><limit><counter>LINE</counter><value>COVEREDRATIO</value><minimum>0.70</minimum></limit></limits>
               </rule></rules>
             </configuration>
           </execution>
         </executions>
-      </plugin>
-      <plugin>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
     </plugins>
   </build>
