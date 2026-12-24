@@ -8,6 +8,13 @@ x-app: &app
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   networks: [interna]
+  # A imagem não tem curl; o bash fala HTTP direto.
+  healthcheck:
+    test: [CMD, bash, -c, 'exec 3<>/dev/tcp/localhost/8080 && printf "GET /actuator/health HTTP/1.0\r\n\r\n" >&3 && grep -q "\"UP\"" <&3']
+    interval: 5s
+    timeout: 4s
+    retries: 30
+    start_period: 60s
   logging: &logs { driver: json-file, options: { max-size: 10m, max-file: "3" } }
 
 services:
@@ -112,7 +119,8 @@ services:
       MIRANDA_SEGREDO_VELOZ: ${MIRANDA_SEGREDO_VELOZ:?}
       MIRANDA_SEGREDO_ROTASUL: ${MIRANDA_SEGREDO_ROTASUL:?}
       MIRANDA_ENVIOS_POR_DIA: 30
-    depends_on: [envios]
+    healthcheck: { disable: true }
+    depends_on: { envios: { condition: service_healthy } }
     mem_limit: 160m
 
   # Na VM que já tem o Caddy do Ariel, não use este perfil: importe infra/Caddyfile nele e ligue-o à rede miranda_interna.
