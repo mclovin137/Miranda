@@ -10,3 +10,5 @@
 12.000 chamadas a 3.000 por minuto, sem erro; 11.256 fatos medidos. O atraso é formado sobretudo pelas duas consultas periódicas de 200 ms (evento bruto e outbox).
 
 Memória na demonstração, com 256 MB de heap por aplicação: `envios` 264 MB, `leitura` 265 MB, `reacao` 308 MB, Kafka 380 MB e PostgreSQL até 405 MB. Cerca de 1,6 GB, contra 5 GB estimados.
+
+Memória do compose em Arm, medida pela CI (`imagens`, 24/12/2026), logo após a partida: `envios` 292 MiB, `leitura` 287 MiB, `reacao` 317 MiB, simulador 86 MiB, Kafka 347 MiB e PostgreSQL 77 MiB. Total de 1,4 GiB, sem o Caddy.

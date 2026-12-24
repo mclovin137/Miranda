@@ -7,6 +7,7 @@ Evidências executadas pertencem à PR, com SHA e limitações. Pré-requisitos:
 | `mvn verify` | Tudo em Java, com PostgreSQL e Kafka reais em processo | Um broker |
 | `mvn verify -Dit.test=FluxoIT` | Três aplicações em processos, com Kafka, `envios` e `leitura` mortos no meio da carga; projeção refeita; um aviso por fato; alertas iguais ao SQL | Idem |
 | `mvn verify -Dit.test=DebeziumIT` | A mesma publicação pelo Debezium | Idem |
+| `mvn verify -Dit.test=PartidaIT` | `envios` sobe e recebe com o Kafka fora do ar, e publica quando ele volta | Idem |
 | `mvn verify -Dit.test=TraceIT` | Um id de trace nas três aplicações | Coletor de teste, não o Jaeger |
 | `cd painel && npm test && npm run build` | Telas, Worker e build | Sem navegador real |
 | `scripts/ci/test-review.sh` | Os dois acima | Leva cerca de 5 minutos |
