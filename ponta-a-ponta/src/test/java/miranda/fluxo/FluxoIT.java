@@ -18,7 +18,7 @@ class FluxoIT {
     private static Ambiente sistema;
 
     @BeforeAll
-    static void subir() throws Exception { sistema = new Ambiente("envios", "leitura"); }
+    static void subir() throws Exception { sistema = new Ambiente("envios", "leitura", "reacao"); }
 
     @AfterAll
     static void descer() throws Exception { sistema.close(); }
@@ -53,11 +53,22 @@ class FluxoIT {
         assertThat(sistema.contar("leitura", "evento_ilegivel")).isZero();
         assertThat(sistema.contar("leitura", "painel_envio where status not in ('ENTREGUE', 'DEVOLVIDO')")).isZero();
 
+        // Aceite da etapa 4: um aviso por fato que avisa, apesar das repetições e quedas.
+        long avisaveis = sistema.contar("envios", """
+                envio_evento where not tardio and tipo in ('miranda.envio.SaiuParaEntrega', 'miranda.envio.Ocorrencia',
+                                                           'miranda.envio.Entregue', 'miranda.envio.DevolucaoSolicitada')""");
+        await().atMost(Duration.ofSeconds(60)).untilAsserted(() -> {
+            assertThat(sistema.contar("reacao", "inbox")).isEqualTo(fatos);
+            assertThat(sistema.contar("reacao", "aviso where situacao = 'ENVIADO'")).isEqualTo(avisaveis);
+        });
+        assertThat(sistema.contar("reacao", "mensagem_simulada")).isEqualTo(avisaveis);
+
         String painel = texto("leitura", "select string_agg(p::text, E'\\n' order by envio_id) from painel_envio p");
         sistema.db("leitura").sql("truncate painel_envio, linha_do_tempo").update();
         assertThat(sistema.post("leitura", "/interno/reconstruir", "").body()).isEqualTo("{\"fatos\":" + fatos + "}");
         assertThat(texto("leitura", "select string_agg(p::text, E'\\n' order by envio_id) from painel_envio p")).isEqualTo(painel);
         assertThat(texto("leitura", ESTADO_NO_PAINEL)).isEqualTo(texto("envios", ESTADO_EM_ENVIOS));
+        assertThat(sistema.contar("reacao", "aviso")).as("reconstruir não envia aviso").isEqualTo(avisaveis);
     }
 
     private static String texto(String app, String sql) { return sistema.db(app).sql(sql).query(String.class).single(); }
