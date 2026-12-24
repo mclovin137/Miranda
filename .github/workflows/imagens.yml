@@ -43,7 +43,7 @@ jobs:
           done
       - name: Provar o compose
         run: |
-          cp infra/.env.exemplo infra/.env
+          cp infra/.env.example infra/.env
           sed -i "s/^MIRANDA_VERSAO=.*/MIRANDA_VERSAO=$GITHUB_SHA/" infra/.env
           while read -r nome; do sed -i "s/^$nome=\$/$nome=$(openssl rand -hex 32)/" infra/.env; done < <(grep -oE '^[A-Z_]+=$' infra/.env | tr -d =)
           docker compose -f infra/compose.yml up -d --wait --wait-timeout 180
@@ -62,7 +62,7 @@ jobs:
           done
       - name: Registros em caso de falha
         if: failure()
-        run: docker compose -f infra/compose.yml ps -a; docker compose -f infra/compose.yml logs --tail 60
+        run: docker compose -f infra/compose.yml ps -a && docker compose -f infra/compose.yml logs --tail 60
       - name: Publicar no GHCR
         if: github.event_name != 'pull_request'
         env:
