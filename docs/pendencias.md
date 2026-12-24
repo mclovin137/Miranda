@@ -18,7 +18,7 @@ Tudo o que podia ser escrito e provado sem conta externa está feito. Atualizado
 
 ### Ligar o deploy
 
-1. Na VM: copiar `infra/`, criar `infra/.env` a partir de `.env.exemplo` e ligar o Caddy (perfil `caddy`, ou o do Ariel com `infra/Caddyfile`).
+1. Na VM: copiar `infra/`, criar `infra/.env` a partir de `.env.example` e ligar o Caddy (perfil `caddy`, ou o do Ariel com `infra/Caddyfile`).
 2. No GitHub, criar o ambiente `producao` com os secrets `VM_CHAVE_SSH`, `VM_KNOWN_HOSTS`, `VM_USUARIO_E_HOST`, `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`, e a variável `API_ORIGEM`.
 3. Tornar públicos os quatro pacotes no GHCR depois da primeira publicação, ou fazer login na VM.
 4. Criar a variável de repositório `DEPLOY_ATIVO` com valor `true`. Cada push na `main` passa a publicar.
