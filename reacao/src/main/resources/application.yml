@@ -1,0 +1,29 @@
+spring:
+  application.name: reacao
+  datasource:
+    url: ${MIRANDA_DB_URL:jdbc:postgresql://localhost:5432/reacao}
+    username: ${MIRANDA_DB_USUARIO:reacao}
+    password: ${MIRANDA_DB_SENHA:}
+    hikari.maximum-pool-size: 5
+  kafka:
+    bootstrap-servers: ${MIRANDA_KAFKA:localhost:9092}
+    admin.fail-fast: false
+    producer.acks: all
+    consumer:
+      # Grupo novo lê desde o início; o que já foi tratado é descartado pela inbox.
+      auto-offset-reset: earliest
+server:
+  port: ${PORT:8083}
+  shutdown: graceful
+miranda:
+  token-interno: ${MIRANDA_TOKEN_INTERNO}
+  avisos:
+    intervalo: 500ms
+    tentativas: 5
+    espera: 30s
+    # Tempo em "enviando" depois do qual se assume que o processo caiu. Precisa ser maior que o envio mais lento.
+    abandono: 2m
+  repeticao:
+    espera-ms: ${MIRANDA_REPETICAO_MS:2000}
+  kafka.replicas: ${MIRANDA_KAFKA_REPLICAS:1}
+management.endpoints.web.exposure.include: health
