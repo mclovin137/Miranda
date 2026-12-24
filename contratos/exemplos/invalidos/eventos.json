@@ -1,0 +1,114 @@
+[
+ {
+  "motivo": "tipo desconhecido",
+  "evento": {
+   "specversion": "1.0",
+   "id": "00000000-0000-8000-8000-000000000001",
+   "source": "/transportadoras/veloz",
+   "type": "miranda.envio.Perdido",
+   "subject": "ENV-00001",
+   "time": "2026-01-05T12:00:00Z",
+   "dataschema": "urn:miranda:evento-envio:v1",
+   "datacontenttype": "application/json",
+   "versaoenvio": 1,
+   "tardio": false,
+   "data": {
+    "envioId": "ENV-00001",
+    "motivo": "AVARIA"
+   }
+  }
+ },
+ {
+  "motivo": "ocorrência sem motivo",
+  "evento": {
+   "specversion": "1.0",
+   "id": "00000000-0000-8000-8000-000000000001",
+   "source": "/transportadoras/veloz",
+   "type": "miranda.envio.Ocorrencia",
+   "subject": "ENV-00001",
+   "time": "2026-01-05T12:00:00Z",
+   "dataschema": "urn:miranda:evento-envio:v1",
+   "datacontenttype": "application/json",
+   "versaoenvio": 1,
+   "tardio": false,
+   "data": {
+    "envioId": "ENV-00001"
+   }
+  }
+ },
+ {
+  "motivo": "motivo fora da lista",
+  "evento": {
+   "specversion": "1.0",
+   "id": "00000000-0000-8000-8000-000000000001",
+   "source": "/transportadoras/veloz",
+   "type": "miranda.envio.Ocorrencia",
+   "subject": "ENV-00001",
+   "time": "2026-01-05T12:00:00Z",
+   "dataschema": "urn:miranda:evento-envio:v1",
+   "datacontenttype": "application/json",
+   "versaoenvio": 1,
+   "tardio": false,
+   "data": {
+    "envioId": "ENV-00001",
+    "motivo": "CHUVA"
+   }
+  }
+ },
+ {
+  "motivo": "horário sem fuso UTC",
+  "evento": {
+   "specversion": "1.0",
+   "id": "00000000-0000-8000-8000-000000000001",
+   "source": "/transportadoras/veloz",
+   "type": "miranda.envio.Ocorrencia",
+   "subject": "ENV-00001",
+   "time": "2026-01-05T12:00:00",
+   "dataschema": "urn:miranda:evento-envio:v1",
+   "datacontenttype": "application/json",
+   "versaoenvio": 1,
+   "tardio": false,
+   "data": {
+    "envioId": "ENV-00001",
+    "motivo": "AVARIA"
+   }
+  }
+ },
+ {
+  "motivo": "sem id",
+  "evento": {
+   "specversion": "1.0",
+   "source": "/transportadoras/veloz",
+   "type": "miranda.envio.Ocorrencia",
+   "subject": "ENV-00001",
+   "time": "2026-01-05T12:00:00Z",
+   "dataschema": "urn:miranda:evento-envio:v1",
+   "datacontenttype": "application/json",
+   "versaoenvio": 1,
+   "tardio": false,
+   "data": {
+    "envioId": "ENV-00001",
+    "motivo": "AVARIA"
+   }
+  }
+ },
+ {
+  "motivo": "origem inválida",
+  "evento": {
+   "specversion": "1.0",
+   "id": "00000000-0000-8000-8000-000000000001",
+   "source": "http://x",
+   "type": "miranda.envio.Ocorrencia",
+   "subject": "ENV-00001",
+   "time": "2026-01-05T12:00:00Z",
+   "dataschema": "urn:miranda:evento-envio:v1",
+   "datacontenttype": "application/json",
+   "versaoenvio": 1,
+   "tardio": false,
+   "data": {
+    "envioId": "ENV-00001",
+    "motivo": "AVARIA"
+   }
+  }
+ }
+]
