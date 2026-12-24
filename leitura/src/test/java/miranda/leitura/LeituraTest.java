@@ -104,9 +104,11 @@ class LeituraTest {
         eventos.forEach(this::publicar);
         historia("ENV-2", "Anapolis").forEach(this::publicar);
         kafka.flush();
+        // Uma marca no fim de cada partição: quando todas chegam, nada deste teste sobra para o próximo.
+        IntStream.range(0, 6).forEach(p -> kafka.send(EventoPublicado.TOPICO, p, "marca", "fim"));
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
             assertThat(contar("linha_do_tempo")).isEqualTo(8);
-            assertThat(contar("evento_ilegivel")).isEqualTo(1);
+            assertThat(contar("evento_ilegivel")).isEqualTo(1 + 6);
         });
         String detalhe = get("/api/envios/ENV-1").body();
         assertThat(detalhe).contains("\"status\":\"ENTREGUE\"", "\"transportadora\":\"veloz\"", "\"ultimoEventoEm\":\"2026-01-05T15:00:00Z\"");

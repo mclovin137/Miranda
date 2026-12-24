@@ -49,6 +49,7 @@ final class Processo implements AutoCloseable {
                 transaction.state.log.replication.factor=1
                 transaction.state.log.min.isr=1
                 group.initial.rebalance.delay.ms=0
+                auto.create.topics.enable=false
                 log.dirs=%3$s
                 """.formatted(porta, controle, pasta.resolve("kafka-dados").toString().replace('\\', '/')));
         String cp = System.getProperty("java.class.path");
