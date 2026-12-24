@@ -4,7 +4,7 @@ Uma entrada por versão, escrita no PR de promoção `dev → main` pela skill `
 
 ## Não lançado
 
-- Base da etapa 0: template do Puck, contratos, simulador e esquema do histórico.
+- Etapas 0 a 7: recepção, histórico, publicação, painel, avisos, prazo, reentrega e operação. Falta o deploy público.
 
 <!-- Modelo de entrada (copiar acima de "Não lançado" ao fechar a versão):
 
