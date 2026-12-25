@@ -39,17 +39,15 @@ class Agendamentos {
     static class Processar {
         private final ProcessadorDeBrutos processador;
         private final PublicadorDaOutbox publicador;
-        private final Reentrega reentrega;
         private final Limpeza limpeza;
         private final boolean publicarPorConsulta;
         private final KafkaAdmin admin;
         private boolean topicoPronto;
 
-        Processar(ProcessadorDeBrutos processador, PublicadorDaOutbox publicador, Reentrega reentrega,
+        Processar(ProcessadorDeBrutos processador, PublicadorDaOutbox publicador,
                   Limpeza limpeza, @Value("${miranda.outbox.modo}") Modo modo, KafkaAdmin admin) {
             this.processador = processador;
             this.publicador = publicador;
-            this.reentrega = reentrega;
             this.limpeza = limpeza;
             this.admin = admin;
             this.publicarPorConsulta = modo == Modo.CONSULTA;
@@ -67,11 +65,6 @@ class Agendamentos {
             if (topicoPronto && publicarPorConsulta) {
                 publicador.publicarPendentes();
             }
-        }
-
-        @Scheduled(fixedDelayString = "${miranda.reentrega.verificacao}")
-        void escalar() {
-            reentrega.escalarVencidos();
         }
 
         @Scheduled(cron = "0 30 3 * * *")

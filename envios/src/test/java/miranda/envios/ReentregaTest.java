@@ -7,12 +7,15 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import miranda.contratos.Envio.Status;
+import miranda.envios.reentrega.actor.EscalarVencidosActor;
+import miranda.envios.reentrega.dao.ReentregaDAO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class ReentregaTest extends BaseDeTeste {
     @Autowired EnvioServico envios;
+    @Autowired ReentregaDAO reentregas;
     private int hora;
 
     @BeforeEach
@@ -50,9 +53,9 @@ class ReentregaTest extends BaseDeTeste {
     void reiniciarNaoPerdePrazo() {
         fato("FAILED_ADDRESS");
         assertThat(etapa()).isEqualTo("AGUARDANDO_TENTATIVA");
-        assertThat(aoReiniciarEm(Duration.ofHours(23)).escalarVencidos()).isZero();
-        assertThat(aoReiniciarEm(Duration.ofHours(25)).escalarVencidos()).isEqualTo(1);
-        assertThat(aoReiniciarEm(Duration.ofHours(26)).escalarVencidos()).isZero();
+        assertThat(aoReiniciarEm(Duration.ofHours(23)).executar()).isZero();
+        assertThat(aoReiniciarEm(Duration.ofHours(25)).executar()).isEqualTo(1);
+        assertThat(aoReiniciarEm(Duration.ofHours(26)).executar()).isZero();
         assertThat(interno("GET", "/interno/reentregas/vencidas", null).body()).contains("\"V1\"", "AGUARDANDO_TENTATIVA");
         fato("OUT_FOR_DELIVERY");
         assertThat(interno("GET", "/interno/reentregas/vencidas", null).body()).isEqualTo("[]");
@@ -60,9 +63,8 @@ class ReentregaTest extends BaseDeTeste {
 
     private static final String PEDIDOS = "envio_evento where tipo = 'miranda.envio.DevolucaoSolicitada'";
 
-    private Reentrega aoReiniciarEm(Duration depois) {
-        return new Reentrega(jdbc, new Reentrega.Prazos(Duration.ofHours(24), Duration.ofHours(72)),
-                Clock.fixed(Instant.now().plus(depois), ZoneOffset.UTC));
+    private EscalarVencidosActor aoReiniciarEm(Duration depois) {
+        return new EscalarVencidosActor(reentregas, Clock.fixed(Instant.now().plus(depois), ZoneOffset.UTC));
     }
 
     private void fato(String codigo) {

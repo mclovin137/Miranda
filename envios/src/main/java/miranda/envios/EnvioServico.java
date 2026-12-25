@@ -13,6 +13,7 @@ import miranda.contratos.EventoEnvio;
 import miranda.contratos.EventoId;
 import miranda.contratos.EventoPublicado;
 import miranda.contratos.Eventos;
+import miranda.envios.reentrega.actor.ReagirAoFatoActor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -39,11 +40,11 @@ class EnvioServico {
 
     private final JdbcClient jdbc;
 
-    private final Reentrega reentrega;
+    private final ReagirAoFatoActor reagir;
 
-    EnvioServico(JdbcClient jdbc, Reentrega reentrega) {
+    EnvioServico(JdbcClient jdbc, ReagirAoFatoActor reagir) {
         this.jdbc = jdbc;
-        this.reentrega = reentrega;
+        this.reagir = reagir;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -63,7 +64,7 @@ class EnvioServico {
                 r.envio().versao(), r.tardio(), r.envio().status(), r.envio().tentativas(), origem.traceparent(),
                 Eventos.dados(evento)), origem.eventoBrutoId());
         // O id depende só do envio: o pedido de devolução sai uma vez, não importa quantas vezes a regra rode.
-        reentrega.reagir(evento, r.envio(), r.tardio()).ifPresent(pedido -> registrar(
+        reagir.executar(evento, r.envio(), r.tardio()).ifPresent(pedido -> registrar(
                 EventoId.daOrigem("miranda-devolucao", pedido.envioId()), pedido, Origem.miranda("reentrega", origem.traceparent())));
         return Resultado.GRAVADO;
     }
