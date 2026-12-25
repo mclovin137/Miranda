@@ -6,7 +6,7 @@ name: ci-rapida
 on:
   pull_request:
     # As pilhas de PRs também passam pela CI antes de chegar à dev.
-    branches: [dev, 'base/**', 'etapa*/**']
+    branches: [dev, 'base/**', 'etapa*/**', 'camadas/**']
 
 permissions:
   contents: read
