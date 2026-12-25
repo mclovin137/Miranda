@@ -239,4 +239,12 @@ class AvisosTest {
             throw new IllegalStateException(e);
         }
     }
+
+    @Test
+    void recusaMantemOStatusQuandoQuemChamaNaoAceitaJson() throws Exception {
+        HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create("http://localhost:" + porta + "/interno/avisos/revisao"))
+                .header("Accept", "text/plain").GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(r.statusCode()).isEqualTo(401);
+        assertThat(r.headers().firstValue("Content-Type")).hasValue("application/json");
+    }
 }
