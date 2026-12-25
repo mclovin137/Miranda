@@ -1,12 +1,13 @@
-package miranda.reacao;
+package miranda.reacao.prazo.integracao;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import miranda.contratos.Envio.Status;
 import miranda.contratos.EventoPublicado;
+import miranda.reacao.configuracao.Configuracao;
+import miranda.reacao.prazo.dominio.Alerta;
+import miranda.reacao.prazo.dominio.UltimaEtapa;
 import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.serialization.Serdes;
 import org.apache.kafka.common.serialization.StringDeserializer;
@@ -26,27 +27,14 @@ import tools.jackson.databind.json.JsonMapper;
  * Guarda a última etapa de cada envio e alerta quem passou do limite. Mede pelo instante do fato. O resultado é o
  * mesmo com fatos repetidos ou fora de ordem, e equivale à consulta em docs/monitor-de-prazo.sql.
  */
-final class MonitorDePrazo {
-    static final String TOPICO_DE_ALERTAS = "miranda.alertas";
-    static final String ESTADO = "ultima-etapa";
+public final class MonitorDePrazo {
+    public static final String TOPICO_DE_ALERTAS = "miranda.alertas";
+    public static final String ESTADO = "ultima-etapa";
     private static final JsonMapper JSON = JsonMapper.builder().build();
-
-    /** {@code desde}: último fato da transportadora que mudou o estado. {@code alertado}: valor de desde já avisado. */
-    record UltimaEtapa(Status status, long versao, Instant desde, Instant alertado, Instant finalizadoEm) {
-        UltimaEtapa com(EventoPublicado e, Instant agora) {
-            boolean moveRelogio = !e.tardio() && e.origem().startsWith("/transportadoras/");
-            Instant novoDesde = moveRelogio && (desde == null || e.ocorridoEm().isAfter(desde)) ? e.ocorridoEm() : desde;
-            Status novoStatus = e.versao() > versao ? e.status() : status;
-            Instant fim = finalizadoEm == null && novoStatus.finalizado() ? agora : finalizadoEm;
-            return new UltimaEtapa(novoStatus, Math.max(versao, e.versao()), novoDesde, alertado, fim);
-        }
-    }
-
-    record Alerta(String envioId, Status status, Instant desde) {}
 
     private MonitorDePrazo() {}
 
-    static void acrescentar(Topology t, Configuracao.Prazo config) {
+    public static void acrescentar(Topology t, Configuracao.Prazo config) {
         t.addSource("envios", new StringDeserializer(), new StringDeserializer(), EventoPublicado.TOPICO);
         t.addProcessor("prazo", () -> new Verificador(config), "envios");
         // Em memória, refeito pelo tópico de changelog. São poucos bytes por envio, e o RocksDB exigiria código nativo no disco.
@@ -54,7 +42,7 @@ final class MonitorDePrazo {
         t.addSink("alertas", TOPICO_DE_ALERTAS, new StringSerializer(), new StringSerializer(), "prazo");
     }
 
-    static Alerta lerAlerta(String json) {
+    public static Alerta lerAlerta(String json) {
         return JSON.readValue(json, Alerta.class);
     }
 
@@ -80,10 +68,10 @@ final class MonitorDePrazo {
             try {
                 evento = EventoPublicado.de(cabecalhos(mensagem), mensagem.value());
             } catch (IllegalArgumentException e) {
-                return; // o Notificador lê o mesmo tópico e guarda a mensagem ilegível
+                return; // o notificador lê o mesmo tópico e guarda a mensagem ilegível
             }
             String salvo = estado.get(evento.envioId());
-            UltimaEtapa atual = salvo == null ? new UltimaEtapa(Status.CRIADO, 0, null, null, null) : JSON.readValue(salvo, UltimaEtapa.class);
+            UltimaEtapa atual = salvo == null ? UltimaEtapa.inicial() : JSON.readValue(salvo, UltimaEtapa.class);
             UltimaEtapa nova = atual.com(evento, Instant.ofEpochMilli(contexto.currentSystemTimeMs()));
             if (!nova.equals(atual)) {
                 estado.put(evento.envioId(), JSON.writeValueAsString(nova));
@@ -103,11 +91,9 @@ final class MonitorDePrazo {
                         }
                         continue;
                     }
-                    Duration limite = config.limites().get(e.status());
-                    if (limite != null && e.desde() != null && !e.desde().equals(e.alertado()) && e.desde().plus(limite).isBefore(agora)) {
+                    if (e.passouDe(config.limites().get(e.status()), agora)) {
                         contexto.forward(new Record<>(item.key, JSON.writeValueAsString(new Alerta(item.key, e.status(), e.desde())), agoraMs));
-                        estado.put(item.key, JSON.writeValueAsString(
-                                new UltimaEtapa(e.status(), e.versao(), e.desde(), e.desde(), null)));
+                        estado.put(item.key, JSON.writeValueAsString(e.avisada()));
                     }
                 }
             }

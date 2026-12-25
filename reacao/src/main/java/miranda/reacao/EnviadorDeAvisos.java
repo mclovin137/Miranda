@@ -3,6 +3,7 @@ package miranda.reacao;
 import java.time.Duration;
 import java.util.Optional;
 import miranda.reacao.Canal.Aviso;
+import miranda.reacao.configuracao.Configuracao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;

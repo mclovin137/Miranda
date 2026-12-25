@@ -1,4 +1,4 @@
-package miranda.reacao;
+package miranda.reacao.configuracao;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;

@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
+import miranda.reacao.configuracao.Configuracao;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -35,15 +36,6 @@ class AvisosController {
         return jdbc.sql("select tipo, situacao, atualizado_em from aviso where envio_id = ? order by id limit 100").param(envio)
                 .query((rs, i) -> new AvisoNoPainel(rs.getString("tipo"), rs.getString("situacao"),
                         rs.getObject("atualizado_em", OffsetDateTime.class).toInstant())).list();
-    }
-
-    record Alerta(String status, Instant desde, Instant criadoEm) {}
-
-    @GetMapping("/api/alertas")
-    List<Alerta> alertas(@RequestParam String envio) {
-        return jdbc.sql("select status, desde, criado_em from alerta_prazo where envio_id = ? order by desde limit 100").param(envio)
-                .query((rs, i) -> new Alerta(rs.getString("status"), rs.getObject("desde", OffsetDateTime.class).toInstant(),
-                        rs.getObject("criado_em", OffsetDateTime.class).toInstant())).list();
     }
 
     @GetMapping("/interno/avisos/revisao")
