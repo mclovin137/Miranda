@@ -1,4 +1,4 @@
-package miranda.envios;
+package miranda.envios.configuracao;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

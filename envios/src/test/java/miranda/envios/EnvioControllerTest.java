@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
+import miranda.envios.configuracao.Configuracao;
+import miranda.envios.envio.dto.BuscaPorCpfDTO;
+import miranda.envios.envio.dto.NovoEnvioDTO;
 import org.junit.jupiter.api.Test;
 
 class EnvioControllerTest extends BaseDeTeste {
@@ -38,6 +41,9 @@ class EnvioControllerTest extends BaseDeTeste {
         assertThat(interno("POST", "/envios", COM_PESSOA.replace("E1", " ")).statusCode()).isEqualTo(400);
         assertThat(interno("POST", "/envios", COM_PESSOA.replace("veloz", "outra")).statusCode()).isEqualTo(400);
         assertThat(interno("POST", "/envios", COM_PESSOA.replace("000.000", "abc")).statusCode()).isEqualTo(400);
+        assertThat(interno("POST", "/envios", COM_PESSOA.replace("\"id\"", "\"versao\":9,\"id\"")).statusCode()).as("campo não declarado").isEqualTo(400);
+        assertThat(interno("POST", "/envios", COM_PESSOA.replace("E1", " ")).body())
+                .isEqualTo("{\"codigo\":\"ENTRADA_INVALIDA\",\"mensagem\":\"campo inválido: id\"}");
         assertThat(contar("envio")).as("falha no destinatário desfaz o envio").isZero();
         assertThat(interno("GET", "/envios/NADA/historico", null).statusCode()).isEqualTo(404);
     }
@@ -47,5 +53,12 @@ class EnvioControllerTest extends BaseDeTeste {
         Configuracao.Webhook webhook = new Configuracao.Webhook(Map.of("veloz", "curto"), 10);
         assertThatThrownBy(() -> new Configuracao(webhook, TOKEN, TOKEN)).hasMessageContaining("veloz").hasMessageNotContaining("curto");
         assertThat(new Configuracao(new Configuracao.Webhook(Map.of(), 10), TOKEN, TOKEN).toString()).doesNotContain(TOKEN);
+    }
+
+    @Test
+    void dadoPessoalNaoApareceEmTexto() {
+        assertThat(new NovoEnvioDTO("E1", "veloz", "Goiania", new NovoEnvioDTO.DestinatarioDTO("Pessoa", "p@example.com", "00000000000")).toString())
+                .contains("E1").doesNotContain("Pessoa", "example.com", "00000000000");
+        assertThat(new BuscaPorCpfDTO("00000000000").toString()).doesNotContain("00000000000");
     }
 }
