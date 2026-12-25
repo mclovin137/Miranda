@@ -16,9 +16,16 @@ import java.util.function.BiConsumer;
 import miranda.contratos.Envio;
 import miranda.contratos.Envio.Status;
 import miranda.contratos.EventoEnvio;
-import miranda.contratos.EventoEnvio.*;
+import miranda.contratos.EventoEnvio.ChegouAoCentro;
+import miranda.contratos.EventoEnvio.Coletado;
+import miranda.contratos.EventoEnvio.EmTransito;
+import miranda.contratos.EventoEnvio.Entregue;
+import miranda.contratos.EventoEnvio.SaiuParaEntrega;
 import miranda.contratos.EventoPublicado;
 import miranda.contratos.Eventos;
+import miranda.reacao.configuracao.Configuracao;
+import miranda.reacao.prazo.dominio.Alerta;
+import miranda.reacao.prazo.integracao.MonitorDePrazo;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
@@ -41,7 +48,7 @@ class MonitorDePrazoTest {
             relogio.accept(Duration.ofHours(24));
             assertThat(s.alertas()).isEmpty();
             relogio.accept(Duration.ofMinutes(2));
-            assertThat(s.alertas()).containsExactly(new MonitorDePrazo.Alerta("E", Status.EM_TRANSITO, T0));
+            assertThat(s.alertas()).containsExactly(new Alerta("E", Status.EM_TRANSITO, T0));
             relogio.accept(Duration.ofHours(48));
             assertThat(s.alertas()).isEmpty();
         });
@@ -81,7 +88,7 @@ class MonitorDePrazoTest {
             rodar((s, relogio) -> {
                 s.enviar(eventos);
                 relogio.accept(Duration.ofHours(20));
-                assertThat(s.alertas()).containsExactly(new MonitorDePrazo.Alerta("E", Status.NO_CENTRO, T0.plusSeconds(7200)));
+                assertThat(s.alertas()).containsExactly(new Alerta("E", Status.NO_CENTRO, T0.plusSeconds(7200)));
             });
         }
     }
@@ -117,7 +124,7 @@ class MonitorDePrazoTest {
             }
         }
 
-        List<MonitorDePrazo.Alerta> alertas() {
+        List<Alerta> alertas() {
             return saida.readValuesToList().stream().map(MonitorDePrazo::lerAlerta).toList();
         }
 

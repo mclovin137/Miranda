@@ -19,6 +19,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 import miranda.contratos.Envio;
 import miranda.contratos.EventoPublicado;
+import miranda.reacao.configuracao.Configuracao;
+import miranda.reacao.configuracao.Mensageria;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.streams.errors.StreamsUncaughtExceptionHandler.StreamThreadExceptionResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -170,7 +172,7 @@ class AvisosTest {
 
     @Test
     void monitorParadoDerrubaASaude() {
-        assertThat(PrazoConfiguracao.reiniciar(new IllegalStateException("teste")))
+        assertThat(Mensageria.reiniciar(new IllegalStateException("teste")))
                 .isEqualTo(StreamThreadExceptionResponse.REPLACE_THREAD);
         await().atMost(Duration.ofSeconds(30)).until(() -> get("/actuator/health", null).statusCode() == 200);
         monitor.stop();
