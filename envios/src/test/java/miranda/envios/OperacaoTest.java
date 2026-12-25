@@ -3,6 +3,10 @@ package miranda.envios;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import miranda.envios.bruto.dao.EventoBrutoDAO;
+import miranda.envios.manutencao.actor.LimparActor;
+import miranda.envios.manutencao.dao.RetencaoDAO;
+import miranda.envios.outbox.dao.OutboxDAO;
 import miranda.envios.outbox.dominio.ModoDaOutbox;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +15,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 class OperacaoTest extends BaseDeTeste {
     private static final String COLETA = "{\"id\":\"%s\",\"shipment\":\"%s\",\"status\":\"PICKED_UP\",\"at\":\"2026-01-05T12:00:00Z\"}";
     @Autowired TransactionTemplate transacao;
+    @Autowired EventoBrutoDAO brutos;
+    @Autowired OutboxDAO outbox;
+    @Autowired RetencaoDAO parados;
 
     @Test
     void metricasMostramAsFilas() {
@@ -50,6 +57,6 @@ class OperacaoTest extends BaseDeTeste {
     }
 
     private void limpar(Duration envios, ModoDaOutbox modo) {
-        transacao.executeWithoutResult(t -> new Limpeza(jdbc, new Limpeza.Retencao(Duration.ofDays(7), envios), modo).limpar());
+        transacao.executeWithoutResult(t -> new LimparActor(brutos, outbox, parados, new LimparActor.Retencao(Duration.ofDays(7), envios), modo).executar());
     }
 }
