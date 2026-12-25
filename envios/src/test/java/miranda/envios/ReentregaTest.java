@@ -6,7 +6,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import miranda.contratos.Envio.Status;
+import miranda.contratos.Envio;
+import miranda.envios.historico.dao.HistoricoDAO;
 import miranda.envios.reentrega.actor.EscalarVencidosActor;
 import miranda.envios.reentrega.dao.ReentregaDAO;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class ReentregaTest extends BaseDeTeste {
-    @Autowired EnvioServico envios;
+    @Autowired HistoricoDAO historico;
     @Autowired ReentregaDAO reentregas;
     private int hora;
 
@@ -36,7 +37,7 @@ class ReentregaTest extends BaseDeTeste {
         fato("FAILED_ABSENT");
         assertThat(contar(PEDIDOS)).as("quarta falha não pede de novo").isEqualTo(1);
         assertThat(contar("outbox where type = 'miranda.envio.DevolucaoSolicitada'")).isEqualTo(1);
-        assertThat(envios.historico("V1").getLast().status()).isEqualTo(Status.COM_OCORRENCIA);
+        assertThat(historico.listar("V1").getLast().status()).isEqualTo(Envio.Status.COM_OCORRENCIA);
         fato("RETURNED");
         assertThat(etapa()).isEqualTo("CONCLUIDA");
         assertThat(contar("saga_reentrega where prazo is not null")).isZero();

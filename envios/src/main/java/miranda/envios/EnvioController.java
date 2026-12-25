@@ -11,18 +11,16 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import miranda.contratos.EventoEnvio.Registrado;
 import miranda.contratos.EventoId;
-import miranda.contratos.EventoPublicado;
-import miranda.envios.EnvioServico.Origem;
+import miranda.envios.historico.actor.RegistrarFatoActor;
+import miranda.envios.historico.dominio.Origem;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -36,13 +34,13 @@ class EnvioController {
     record BuscaPorCpf(String cpf) {}
 
     private final JdbcClient jdbc;
-    private final EnvioServico envios;
+    private final RegistrarFatoActor registrar;
     private final Configuracao configuracao;
     private final Clock relogio;
 
-    EnvioController(JdbcClient jdbc, EnvioServico envios, Configuracao configuracao, Clock relogio) {
+    EnvioController(JdbcClient jdbc, RegistrarFatoActor registrar, Configuracao configuracao, Clock relogio) {
         this.jdbc = jdbc;
-        this.envios = envios;
+        this.registrar = registrar;
         this.configuracao = configuracao;
         this.relogio = relogio;
     }
@@ -68,28 +66,9 @@ class EnvioController {
             vincular(novo.id(), novo.destinatario());
         }
         Instant agora = relogio.instant().truncatedTo(ChronoUnit.MICROS);
-        envios.registrar(EventoId.daOrigem("miranda-cadastro", novo.id()),
+        registrar.executar(EventoId.daOrigem("miranda-cadastro", novo.id()),
                 new Registrado(novo.id(), agora, novo.transportadora(), novo.cidadeDestino()), Origem.miranda("cadastro", null));
         return ResponseEntity.status(HttpStatus.CREATED).build();
-    }
-
-    @GetMapping("/envios/{id}/historico")
-    List<EventoPublicado> historico(@PathVariable String id) {
-        List<EventoPublicado> historico = envios.historico(id);
-        if (historico.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-        return historico;
-    }
-
-    record FatoGravado(long posicao, EventoPublicado evento) {}
-
-    /** Todo o histórico em páginas, para reconstruir projeções sem passar pelo Kafka. */
-    @GetMapping("/interno/historico")
-    List<FatoGravado> tudo(@RequestParam(defaultValue = "0") long apos, @RequestParam(defaultValue = "1000") int limite) {
-        return jdbc.sql("select posicao, " + EnvioServico.COLUNAS + " from envio_evento where posicao > ? order by posicao limit ?")
-                .params(apos, Math.clamp(limite, 1, 5000))
-                .query((rs, i) -> new FatoGravado(rs.getLong("posicao"), EnvioServico.ler(rs, i))).list();
     }
 
     /** POST para o CPF não aparecer em URL nem em log de acesso. */

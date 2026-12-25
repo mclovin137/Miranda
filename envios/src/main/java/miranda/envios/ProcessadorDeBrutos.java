@@ -8,10 +8,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import miranda.envios.EnvioServico.Origem;
-import miranda.envios.EnvioServico.Resultado;
 import miranda.envios.Tradutor.Item;
 import miranda.envios.Tradutor.Motivo;
+import miranda.envios.historico.actor.RegistrarFatoActor;
+import miranda.envios.historico.dominio.Origem;
+import miranda.envios.historico.dominio.ResultadoDoRegistro;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.NonTransientDataAccessException;
@@ -33,13 +34,13 @@ class ProcessadorDeBrutos {
 
     private final JdbcClient jdbc;
     private final TransactionTemplate transacao;
-    private final EnvioServico envios;
+    private final RegistrarFatoActor registrar;
     private final Map<String, Tradutor> tradutores;
 
-    ProcessadorDeBrutos(JdbcClient jdbc, TransactionTemplate transacao, EnvioServico envios, List<Tradutor> tradutores) {
+    ProcessadorDeBrutos(JdbcClient jdbc, TransactionTemplate transacao, RegistrarFatoActor registrar, List<Tradutor> tradutores) {
         this.jdbc = jdbc;
         this.transacao = transacao;
-        this.envios = envios;
+        this.registrar = registrar;
         this.tradutores = tradutores.stream().collect(Collectors.toMap(Tradutor::transportadora, Function.identity()));
     }
 
@@ -109,13 +110,13 @@ class ProcessadorDeBrutos {
                     revisao = true;
                 }
                 case Item.Fato f -> {
-                    Resultado r = envios.registrar(f.eventoId(), f.evento(),
+                    ResultadoDoRegistro r = registrar.executar(f.eventoId(), f.evento(),
                             Origem.transportadora(bruto.transportadora(), bruto.id(), bruto.traceparent()));
-                    if (r == Resultado.ENVIO_DESCONHECIDO) {
+                    if (r == ResultadoDoRegistro.ENVIO_DESCONHECIDO) {
                         revisar(bruto, i, Motivo.ENVIO_DESCONHECIDO, f.evento().envioId());
                         revisao = true;
                     }
-                    gravou |= r == Resultado.GRAVADO;
+                    gravou |= r == ResultadoDoRegistro.GRAVADO;
                 }
             }
         }
