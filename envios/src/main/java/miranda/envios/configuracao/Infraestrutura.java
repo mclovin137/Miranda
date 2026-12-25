@@ -1,19 +1,17 @@
-package miranda.envios;
+package miranda.envios.configuracao;
 
 import java.time.Clock;
 import miranda.contratos.EventoPublicado;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.task.ThreadPoolTaskSchedulerBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
 
 @Configuration
-class Agendamentos {
+class Infraestrutura {
+
     @Bean
     Clock relogio() {
         return Clock.systemUTC();
@@ -28,28 +26,5 @@ class Agendamentos {
     @Bean
     ThreadPoolTaskSchedulerBuilder agendador() {
         return new ThreadPoolTaskSchedulerBuilder().poolSize(3).threadNamePrefix("agendado-");
-    }
-
-    /** Separado para os testes chamarem o processador no momento que quiserem. */
-    @Component
-    @ConditionalOnProperty(name = "miranda.agendamentos", havingValue = "true", matchIfMissing = true)
-    static class Processar {
-        private final ProcessadorDeBrutos processador;
-        private final Limpeza limpeza;
-
-        Processar(ProcessadorDeBrutos processador, Limpeza limpeza) {
-            this.processador = processador;
-            this.limpeza = limpeza;
-        }
-
-        @Scheduled(fixedDelayString = "${miranda.processador.intervalo}")
-        void processar() {
-            processador.processarPendentes();
-        }
-
-        @Scheduled(cron = "0 30 3 * * *")
-        void limpar() {
-            limpeza.limpar();
-        }
     }
 }

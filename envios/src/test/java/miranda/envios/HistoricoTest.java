@@ -28,7 +28,7 @@ class HistoricoTest extends BaseDeTeste {
         assertThat(lote).extracting(Simulador.Chamada::transportadora).contains("veloz", "rotasul");
         cadastrar(lote);
         lote.forEach(c -> webhook(c.transportadora(), c.corpo()));
-        processador.processarPendentes();
+        processador.executar();
         String primeira = retrato();
         long distintos = lote.stream().filter(c -> !c.repetido()).count();
         assertThat(contar(DE_FORA)).isEqualTo(distintos);
@@ -40,7 +40,7 @@ class HistoricoTest extends BaseDeTeste {
                         + " ".repeat(i)); // corpo diferente: passa pela proteção de repetição e testa o evento_id
             }
         }
-        processador.processarPendentes();
+        processador.executar();
         assertThat(retrato()).isEqualTo(primeira);
         assertThat(contar("evento_bruto where situacao = 'PENDENTE'")).isZero();
         assertThat(contar("evento_revisao")).isZero();
@@ -52,7 +52,7 @@ class HistoricoTest extends BaseDeTeste {
         List<Simulador.Chamada> lote = new Simulador(new Simulador.Config(7, 40, 0.2, 0.3, 0.3)).gerar();
         cadastrar(lote);
         lote.forEach(c -> webhook(c.transportadora(), c.corpo()));
-        processador.processarPendentes();
+        processador.executar();
         for (String id : jdbc.sql("select id from envio").query(String.class).list()) {
             List<EventoPublicado> h = historico.listar(id);
             Envio envio = Envio.reconstruir(id, h.stream().map(EventoPublicado::evento).toList());
@@ -72,7 +72,7 @@ class HistoricoTest extends BaseDeTeste {
             IntStream.range(0, 4).forEach(k -> tarefas.add(() -> {
                 for (int i = k; i < lote.size(); i += 4) {
                     webhook(lote.get(i).transportadora(), lote.get(i).corpo());
-                    processador.processarPendentes();
+                    processador.executar();
                 }
                 return 0;
             }));
@@ -80,7 +80,7 @@ class HistoricoTest extends BaseDeTeste {
                 f.get();
             }
         }
-        processador.processarPendentes();
+        processador.executar();
         assertThat(contar("evento_bruto where situacao = 'PENDENTE'")).isZero();
         assertThat(contar(DE_FORA)).isEqualTo(lote.stream().filter(c -> !c.repetido()).count());
         assertThat(contar("(select envio_id from envio_evento group by envio_id having max(versao) <> count(*)) x")).isZero();
@@ -98,7 +98,7 @@ class HistoricoTest extends BaseDeTeste {
                  {"id":"5","shipment":"V1","status":"IN_TRANSIT","at":"ontem"},
                  {"id":"6","shipment":"V1","status":"IN_TRANSIT","at":"2999-01-01T00:00:00Z"}]""");
         webhook("rotasul", "isto não é json");
-        processador.processarPendentes();
+        processador.executar();
         assertThat(jdbc.sql("select motivo from evento_revisao order by id").query(String.class).list()).containsExactly(
                 "ENVIO_DESCONHECIDO", "ENVIO_DESCONHECIDO", "CODIGO_DESCONHECIDO", "FORMATO_INVALIDO", "HORARIO_FUTURO", "FORMATO_INVALIDO");
         assertThat(historico.listar("V1")).hasSize(2);
@@ -110,7 +110,7 @@ class HistoricoTest extends BaseDeTeste {
         cadastrar("V1", "veloz");
         jdbc.sql("insert into evento_bruto (transportadora, corpo, assinatura, assinado_em) values ('extinta', '', 'x', now())").update();
         webhook("veloz", "{\"id\":\"1\",\"shipment\":\"V1\",\"status\":\"PICKED_UP\",\"at\":\"2026-01-05T12:00:00Z\"}");
-        assertThat(processador.processarPendentes()).isEqualTo(2);
+        assertThat(processador.executar()).isEqualTo(2);
         assertThat(jdbc.sql("select motivo from evento_revisao").query(String.class).single()).isEqualTo("ERRO_INTERNO");
         assertThat(historico.listar("V1")).hasSize(2);
     }
