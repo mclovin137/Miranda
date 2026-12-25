@@ -12,7 +12,9 @@ Evidências executadas pertencem à PR, com SHA e limitações. Pré-requisitos:
 | `cd painel && npm test && npm run build` | Telas, Worker e build | Sem navegador real |
 | `scripts/ci/test-review.sh` | Os dois acima | Leva cerca de 5 minutos |
 | `scripts/ci/code-review.sh` | Checkstyle | — |
-| `scripts/ci/architecture-review.sh` | Nenhuma aplicação importa outra | Não vê acesso por HTTP |
+| `scripts/ci/architecture-review.sh` | Nenhuma aplicação importa outra, SQL só em `dao`, domínio sem framework | Não vê acesso por HTTP |
+| `python3 -I scripts/ci/verificar-arquitetura.py --raiz .` | Quem pode importar quem entre as camadas; com `--semear`, que cada regra pega uma violação | Não vê nome qualificado sem import |
+| `python3 scripts/verificar-contrato.py tests/contrato/casos.json` | Forma das respostas públicas, com o compose e a borda no ar | Uma chamada por caso; roda no `imagens` |
 | `scripts/ci/security-review.sh` | Vulnerabilidades em dependências | Exige `NVD_API_KEY` |
 | `scripts/carga.sh 3000 10` | Tempo de resposta e atraso até o painel | Vale para a máquina em que roda |
 | `infra/fumaca.sh` | O compose no ar, do cadastro ao aviso | Exige Docker |

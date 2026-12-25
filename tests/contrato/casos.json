@@ -1,0 +1,15 @@
+{
+  "base_url": "http://127.0.0.1:8088",
+  "casos": [
+    {"nome": "a busca é paginada", "metodo": "GET", "caminho": "/api/envios", "espera": {"content_type_contem": "application/json", "utf8": true, "status": 200, "campos_obrigatorios": ["envios"]}},
+    {"nome": "filtro longo demais é recusado", "metodo": "GET", "caminho": "/api/envios?numero=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "espera": {"content_type_contem": "application/json", "utf8": true, "status": 400, "json_igual": {"codigo": "ENTRADA_INVALIDA", "mensagem": "filtro inválido"}}},
+    {"nome": "status desconhecido é recusado", "metodo": "GET", "caminho": "/api/envios?status=INEXISTENTE", "espera": {"status": 400}},
+    {"nome": "envio inexistente é 404", "metodo": "GET", "caminho": "/api/envios/NAO-EXISTE", "espera": {"content_type_contem": "application/json", "utf8": true, "status": 404, "json_igual": {"codigo": "NAO_ENCONTRADO"}, "texto_contem": ["envio não encontrado"]}},
+    {"nome": "envio sem aviso devolve lista vazia", "metodo": "GET", "caminho": "/api/avisos?envio=NAO-EXISTE", "espera": {"content_type_contem": "application/json", "utf8": true, "status": 200, "texto_contem": ["[]"]}},
+    {"nome": "envio sem alerta devolve lista vazia", "metodo": "GET", "caminho": "/api/alertas?envio=NAO-EXISTE", "espera": {"content_type_contem": "application/json", "utf8": true, "status": 200, "texto_contem": ["[]"]}},
+    {"nome": "aviso exige o envio", "metodo": "GET", "caminho": "/api/avisos", "espera": {"status": 400}},
+    {"nome": "webhook sem assinatura é recusado", "metodo": "POST", "caminho": "/webhooks/veloz", "cabecalhos": {"Content-Type": "application/json"}, "corpo": {}, "espera": {"status": 401}},
+    {"nome": "transportadora desconhecida recebe a mesma resposta", "metodo": "POST", "caminho": "/webhooks/outra", "cabecalhos": {"Content-Type": "application/json"}, "corpo": {}, "espera": {"status": 401}},
+    {"nome": "rota interna não sai pela borda", "metodo": "GET", "caminho": "/interno/avisos/revisao", "espera": {"status": 404}}
+  ]
+}

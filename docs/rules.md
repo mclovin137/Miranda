@@ -14,6 +14,7 @@ Segurança > desempenho > qualidade de código > tempo de desenvolvimento. Em co
 - **Contratos:** arquivo em `contratos/esquemas/publicado/` nunca é editado; mudança incompatível cria a versão seguinte.
 - **Dados pessoais:** ficam só em `destinatario`. Não entram em evento, log, trace nem exemplo. CPF é guardado como HMAC, com a chave fora do banco e do repositório.
 - **Reconstrução:** lê o PostgreSQL e nunca passa pelo Notificador.
+- **Estrutura:** `miranda.<aplicação>.<entidade>.<função>`, no fluxo REST → Actor → service, builder, DAO e integração ([ADR 005](adr/005-camadas.md)). Quem quiser outra organização abre a decisão antes do código.
 - **Fronteiras:** `envios`, `leitura` e `reacao` só compartilham `contratos`; nenhuma lê o banco da outra.
 - **Ariel:** sem código nem banco em comum; só a tabela de códigos de ocorrência, copiada como contrato.
 - **Branch e merge:** PR para `dev`; `main` só recebe versões. Merge, release e deploy dependem de autorização do dono.
