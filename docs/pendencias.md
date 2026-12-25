@@ -9,7 +9,7 @@ Tudo o que podia ser escrito e provado sem conta externa está feito. Atualizado
 | Branch padrão | Settings > General: trocar `main` por `dev`. Em Rules, exigir `gate-rapida` na `dev` e `gate` na `main` | Fluxo do Puck |
 | Merge dos PRs | Integrar nesta ordem: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 15 e 14. Apagar a branch a cada merge, para o GitHub apontar o PR seguinte para `dev`. Depois, `dev → main` | Tasks concluídas |
 | Revisão humana e do Neo | Ler os pontos de segurança: webhook, token interno, dados pessoais, workflows | Promoção para `main` |
-| ADR 001 a 004 | Aceitar ou mudar | — |
+| ADR 001 a 005 | Aceitar ou mudar | — |
 | Secret `NVD_API_KEY` | Chave gratuita em nvd.nist.gov/developers | `security-review` da CI completa, que falha sem ela |
 | VM da Oracle | Criar a conta e a VM Arm, instalar Docker, abrir 80 e 443 | Deploy |
 | DuckDNS | Criar o subdomínio e apontar para a VM | HTTPS da API |
@@ -34,7 +34,7 @@ Tudo o que podia ser escrito e provado sem conta externa está feito. Atualizado
 | Queda com três brokers | Os testes usam um broker, morto e reiniciado | Compose próprio no notebook, com réplicas 3 e `min.insync.replicas` 2 |
 | Prometheus, Grafana e Jaeger no ar | Só rodam no notebook. A configuração foi validada, mas não executada. O trace único foi provado com um coletor de teste | `infra/observabilidade/compose.yml` |
 | Backup e restauração | Precisa de destino externo | `infra/backup.sh`, e restaurar um dump num banco vazio |
-| Canal real de aviso | Fora do MVP: o canal é simulado | Nova implementação de `Canal` |
+| Canal real de aviso | Fora do MVP: o canal é simulado | Nova implementação de `ICanal` |
 
 ## Etapa 8
 

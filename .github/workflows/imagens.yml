@@ -52,7 +52,7 @@ jobs:
       - name: Conferir rotas públicas do Caddy
         run: |
           docker run --rm -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" -e MIRANDA_DOMINIO=exemplo.test caddy:2 caddy validate --config /etc/caddy/Caddyfile
-          docker run -d --name borda --network miranda_interna -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" -e MIRANDA_DOMINIO=:80 caddy:2
+          docker run -d --name borda --network miranda_interna -p 127.0.0.1:8088:80 -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" -e MIRANDA_DOMINIO=:80 caddy:2
           sleep 3
           codigo() { docker run --rm --network miranda_interna curlimages/curl:8.11.1 -s -o /dev/null -w '%{http_code}' "$@"; }
           test "$(codigo http://borda/api/envios)" = 200
@@ -60,6 +60,8 @@ jobs:
           for rota in /envios/X/historico /interno/historico /interno/reconstruir /actuator/health /actuator/prometheus; do
             test "$(codigo "http://borda$rota")" = 404 || { echo "$rota exposta" >&2; exit 1; }
           done
+      - name: Contrato publicado
+        run: python3 scripts/verificar-contrato.py tests/contrato/casos.json
       - name: Registros em caso de falha
         if: failure()
         run: docker compose -f infra/compose.yml ps -a && docker compose -f infra/compose.yml logs --tail 60
