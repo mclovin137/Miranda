@@ -31,6 +31,11 @@ import miranda.contratos.EventoEnvio.SaiuParaEntrega;
 import miranda.contratos.EventoPublicado;
 import miranda.contratos.Eventos;
 import miranda.leitura.configuracao.Configuracao;
+import miranda.leitura.envio.actor.LimparPainelActor;
+import miranda.leitura.envio.actor.ProjetarFatoActor;
+import miranda.leitura.envio.actor.ReconstruirPainelActor;
+import miranda.leitura.envio.dao.PainelDAO;
+import miranda.leitura.envio.integracao.HistoricoDeEnvios;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,8 +73,8 @@ class LeituraTest {
         ENVIOS.createContext("/interno/historico", x -> {
             int apos = Integer.parseInt(x.getRequestURI().getQuery().replaceAll(".*apos=(\\d+).*", "$1"));
             boolean falhar = cairNaSegundaPagina && apos > 0 || !("Bearer " + TOKEN).equals(x.getRequestHeaders().getFirst("Authorization"));
-            List<Reconstrucao.FatoGravado> pagina = IntStream.range(apos, Math.min(apos + 3, historico.size()))
-                    .mapToObj(i -> new Reconstrucao.FatoGravado(i + 1, historico.get(i))).toList();
+            List<HistoricoDeEnvios.FatoGravado> pagina = IntStream.range(apos, Math.min(apos + 3, historico.size()))
+                    .mapToObj(i -> new HistoricoDeEnvios.FatoGravado(i + 1, historico.get(i))).toList();
             byte[] corpo = JsonMapper.builder().build().writeValueAsBytes(pagina);
             x.getResponseHeaders().add("Content-Type", "application/json");
             x.sendResponseHeaders(falhar ? 500 : 200, corpo.length);
@@ -81,8 +86,10 @@ class LeituraTest {
 
     @Autowired JdbcClient jdbc;
     @Autowired KafkaTemplate<String, String> kafka;
-    @Autowired Projecao projecao;
-    @Autowired Reconstrucao reconstrucao;
+    @Autowired ProjetarFatoActor projecao;
+    @Autowired PainelDAO painel;
+    @Autowired LimparPainelActor limpeza;
+    @Autowired ReconstruirPainelActor reconstrucao;
     @Value("${local.server.port}") int porta;
 
     @DynamicPropertySource
@@ -154,7 +161,7 @@ class LeituraTest {
         historico.forEach(projecao::aplicar);
         String antes = retrato();
         cairNaSegundaPagina = true;
-        assertThatThrownBy(reconstrucao::reconstruir).isInstanceOf(org.springframework.web.client.RestClientException.class);
+        assertThatThrownBy(reconstrucao::executar).isInstanceOf(org.springframework.web.client.RestClientException.class);
         assertThat(retrato()).isEqualTo(antes);
     }
 
@@ -180,9 +187,9 @@ class LeituraTest {
         historia("VELHO", "Goiania").forEach(projecao::aplicar);
         historia("NOVO", "Goiania").forEach(projecao::aplicar);
         jdbc.sql("update linha_do_tempo set projetado_em = now() - interval '31 days' where envio_id = 'VELHO' or versao = 1").update();
-        projecao.limpar();
+        limpeza.executar();
         assertThat(contar("painel_envio")).isEqualTo(2);
-        new Projecao(jdbc, Duration.ofDays(30)).limpar();
+        new LimparPainelActor(painel, Duration.ofDays(30)).executar();
         assertThat(ids("/api/envios")).containsExactly("NOVO");
         assertThat(contar("linha_do_tempo")).isEqualTo(4);
     }
