@@ -2,7 +2,13 @@ package miranda.envios;
 
 import java.time.Instant;
 import miranda.contratos.EventoEnvio;
-import miranda.contratos.EventoEnvio.*;
+import miranda.contratos.EventoEnvio.ChegouAoCentro;
+import miranda.contratos.EventoEnvio.Coletado;
+import miranda.contratos.EventoEnvio.Devolvido;
+import miranda.contratos.EventoEnvio.EmTransito;
+import miranda.contratos.EventoEnvio.Entregue;
+import miranda.contratos.EventoEnvio.Ocorrencia;
+import miranda.contratos.EventoEnvio.SaiuParaEntrega;
 import miranda.contratos.EventoId;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
