@@ -10,6 +10,7 @@ import miranda.contratos.EventoEnvio.Entregue;
 import miranda.contratos.EventoEnvio.Ocorrencia;
 import miranda.contratos.EventoEnvio.SaiuParaEntrega;
 import miranda.contratos.EventoId;
+import miranda.envios.comum.Recusa;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 

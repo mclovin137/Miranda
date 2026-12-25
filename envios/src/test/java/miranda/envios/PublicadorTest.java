@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import miranda.contratos.EventoPublicado;
+import miranda.envios.historico.dao.HistoricoDAO;
 import miranda.envios.outbox.actor.PublicarPendentesActor;
 import miranda.envios.outbox.dao.OutboxDAO;
 import miranda.envios.outbox.integracao.PublicadorKafka;
@@ -30,7 +31,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class PublicadorTest extends BaseDeTeste {
     @Autowired PublicarPendentesActor publicador;
     @Autowired OutboxDAO outbox;
-    @Autowired EnvioServico envios;
+    @Autowired HistoricoDAO historico;
     @Autowired TransactionTemplate transacao;
 
     @Test
@@ -45,7 +46,7 @@ class PublicadorTest extends BaseDeTeste {
 
         Map<String, List<EventoPublicado>> porEnvio = new HashMap<>();
         consumir((int) fatos).forEach(e -> porEnvio.computeIfAbsent(e.envioId(), k -> new java.util.ArrayList<>()).add(e));
-        porEnvio.forEach((id, eventos) -> assertThat(eventos).as(id).isEqualTo(envios.historico(id)));
+        porEnvio.forEach((id, eventos) -> assertThat(eventos).as(id).isEqualTo(historico.listar(id)));
     }
 
     @Test

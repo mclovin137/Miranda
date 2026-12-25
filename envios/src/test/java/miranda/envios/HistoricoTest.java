@@ -11,6 +11,7 @@ import java.util.concurrent.Future;
 import java.util.stream.IntStream;
 import miranda.contratos.Envio;
 import miranda.contratos.EventoPublicado;
+import miranda.envios.historico.dao.HistoricoDAO;
 import miranda.simulador.Simulador;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 class HistoricoTest extends BaseDeTeste {
     private static final String DE_FORA = "envio_evento where origem like '/transportadoras/%'";
 
-    @Autowired EnvioServico envios;
+    @Autowired HistoricoDAO historico;
 
     /** Aceite da etapa 1. O lote já vem com repetidos, atrasados e trocados; o envio é feito por HTTP. */
     @Test
@@ -53,7 +54,7 @@ class HistoricoTest extends BaseDeTeste {
         lote.forEach(c -> webhook(c.transportadora(), c.corpo()));
         processador.processarPendentes();
         for (String id : jdbc.sql("select id from envio").query(String.class).list()) {
-            List<EventoPublicado> h = envios.historico(id);
+            List<EventoPublicado> h = historico.listar(id);
             Envio envio = Envio.reconstruir(id, h.stream().map(EventoPublicado::evento).toList());
             assertThat(h.getLast().status()).isEqualTo(envio.status());
             assertThat(h.getLast().versao()).isEqualTo(h.size());
@@ -100,8 +101,8 @@ class HistoricoTest extends BaseDeTeste {
         processador.processarPendentes();
         assertThat(jdbc.sql("select motivo from evento_revisao order by id").query(String.class).list()).containsExactly(
                 "ENVIO_DESCONHECIDO", "ENVIO_DESCONHECIDO", "CODIGO_DESCONHECIDO", "FORMATO_INVALIDO", "HORARIO_FUTURO", "FORMATO_INVALIDO");
-        assertThat(envios.historico("V1")).hasSize(2);
-        assertThat(envios.historico("R1")).as("transportadora não altera envio de outra").hasSize(1);
+        assertThat(historico.listar("V1")).hasSize(2);
+        assertThat(historico.listar("R1")).as("transportadora não altera envio de outra").hasSize(1);
     }
 
     @Test
@@ -111,7 +112,7 @@ class HistoricoTest extends BaseDeTeste {
         webhook("veloz", "{\"id\":\"1\",\"shipment\":\"V1\",\"status\":\"PICKED_UP\",\"at\":\"2026-01-05T12:00:00Z\"}");
         assertThat(processador.processarPendentes()).isEqualTo(2);
         assertThat(jdbc.sql("select motivo from evento_revisao").query(String.class).single()).isEqualTo("ERRO_INTERNO");
-        assertThat(envios.historico("V1")).hasSize(2);
+        assertThat(historico.listar("V1")).hasSize(2);
     }
 
     @Test
