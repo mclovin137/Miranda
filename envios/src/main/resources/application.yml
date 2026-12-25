@@ -1,5 +1,7 @@
 spring:
   application.name: envios
+  # Campo que o DTO não declara é recusado com 400.
+  jackson.deserialization.fail-on-unknown-properties: true
   datasource:
     url: ${MIRANDA_DB_URL:jdbc:postgresql://localhost:5432/envios}
     username: ${MIRANDA_DB_USUARIO:envios}

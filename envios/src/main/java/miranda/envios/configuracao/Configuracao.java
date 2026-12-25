@@ -1,4 +1,4 @@
-package miranda.envios;
+package miranda.envios.configuracao;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
