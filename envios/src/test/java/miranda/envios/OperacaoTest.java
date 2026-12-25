@@ -25,7 +25,7 @@ class OperacaoTest extends BaseDeTeste {
         cadastrar("V1", "veloz");
         webhook("veloz", COLETA.formatted("1", "V1"));
         webhook("veloz", COLETA.formatted("2", "NAO-EXISTE"));
-        processador.processarPendentes();
+        processador.executar();
         webhook("veloz", COLETA.formatted("3", "V1"));
         jdbc.sql("update evento_bruto set processado_em = processado_em - interval '8 days'").update();
         jdbc.sql("update outbox set criado_em = now() - interval '8 days'").update();

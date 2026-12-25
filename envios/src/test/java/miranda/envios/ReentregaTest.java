@@ -71,7 +71,7 @@ class ReentregaTest extends BaseDeTeste {
     private void fato(String codigo) {
         hora++;
         webhook("veloz", "{\"id\":\"%d\",\"shipment\":\"V1\",\"status\":\"%s\",\"at\":\"2026-01-05T%02d:00:00Z\"}".formatted(hora, codigo, hora));
-        processador.processarPendentes();
+        processador.executar();
     }
 
     private String etapa() {

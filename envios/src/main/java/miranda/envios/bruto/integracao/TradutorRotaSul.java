@@ -1,4 +1,4 @@
-package miranda.envios;
+package miranda.envios.bruto.integracao;
 
 import java.time.Instant;
 import miranda.contratos.EventoEnvio;
@@ -10,7 +10,8 @@ import miranda.contratos.EventoEnvio.Entregue;
 import miranda.contratos.EventoEnvio.Ocorrencia;
 import miranda.contratos.EventoEnvio.SaiuParaEntrega;
 import miranda.contratos.EventoId;
-import miranda.envios.comum.Recusa;
+import miranda.envios.bruto.dominio.Item;
+import miranda.envios.bruto.dominio.MotivoDaRevisao;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
@@ -28,7 +29,7 @@ class TradutorRotaSul extends TradutorJson {
         Instant quando = instante(no, "data");
         String cidade = opcional(no, "cidade", 120);
         if (!no.path("ocorrencia").isInt()) {
-            throw new Recusa(Motivo.FORMATO_INVALIDO, "campo ocorrencia");
+            throw new ItemRecusado(MotivoDaRevisao.FORMATO_INVALIDO, "campo ocorrencia");
         }
         int codigo = no.path("ocorrencia").asInt();
         EventoEnvio evento = switch (codigo) {

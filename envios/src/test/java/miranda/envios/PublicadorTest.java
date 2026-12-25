@@ -30,16 +30,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 class PublicadorTest extends BaseDeTeste {
     @Autowired PublicarPendentesActor publicador;
-    @Autowired OutboxDAO outbox;
     @Autowired HistoricoDAO historico;
     @Autowired TransactionTemplate transacao;
+    @Autowired OutboxDAO outbox;
 
     @Test
     void publicaCadaFatoUmaVezNaOrdemDoEnvio() {
         List<Simulador.Chamada> lote = new Simulador(new Simulador.Config(11, 15, 0.2, 0.1, 0.1)).gerar();
         cadastrar(lote);
         lote.forEach(c -> webhook(c.transportadora(), c.corpo()));
-        processador.processarPendentes();
+        processador.executar();
         long fatos = contar("envio_evento");
         assertThat(publicador.executar()).isEqualTo((int) fatos);
         assertThat(publicador.executar()).isZero();
@@ -57,7 +57,7 @@ class PublicadorTest extends BaseDeTeste {
         for (int i = 1; i <= 2; i++) {
             webhook("veloz", "{\"id\":\"%d\",\"shipment\":\"A\",\"status\":\"IN_TRANSIT\",\"at\":\"2026-01-05T1%d:00:00Z\"}".formatted(i, i));
         }
-        processador.processarPendentes(); // outbox: A1, B1, A2, A3
+        processador.executar(); // outbox: A1, B1, A2, A3
         KafkaTemplate<String, String> kafka = mock(KafkaTemplate.class);
         int[] n = {0};
         when(kafka.send(any(ProducerRecord.class))).thenAnswer(x -> ++n[0] == 3

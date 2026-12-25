@@ -5,6 +5,7 @@ import miranda.envios.outbox.dominio.ModoDaOutbox;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,7 @@ class Limpeza {
         this.publicada = modo == ModoDaOutbox.CONSULTA ? "publicado_em" : "criado_em";
     }
 
+    @Scheduled(cron = "0 30 3 * * *")
     @Transactional
     public void limpar() {
         double transitorios = retencao.transitorios().toSeconds();

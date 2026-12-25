@@ -1,4 +1,4 @@
-package miranda.envios;
+package miranda.envios.bruto.integracao;
 
 import java.time.Instant;
 import miranda.contratos.EventoEnvio;
@@ -10,6 +10,7 @@ import miranda.contratos.EventoEnvio.Entregue;
 import miranda.contratos.EventoEnvio.Ocorrencia;
 import miranda.contratos.EventoEnvio.SaiuParaEntrega;
 import miranda.contratos.EventoId;
+import miranda.envios.bruto.dominio.Item;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 

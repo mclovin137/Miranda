@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import miranda.contratos.Assinatura;
+import miranda.envios.bruto.actor.ProcessarBrutosActor;
 import miranda.simulador.Simulador;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +32,7 @@ abstract class BaseDeTeste {
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
     @Autowired JdbcClient jdbc;
-    @Autowired ProcessadorDeBrutos processador;
+    @Autowired ProcessarBrutosActor processador;
     @Value("${local.server.port}") int porta;
 
     private static EmbeddedPostgres iniciar() {
