@@ -1,4 +1,4 @@
-package miranda.leitura;
+package miranda.leitura.configuracao;
 
 import java.nio.charset.StandardCharsets;
 import org.springframework.boot.context.properties.ConfigurationProperties;
