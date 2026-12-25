@@ -1,6 +1,7 @@
 package miranda.envios;
 
 import java.time.Duration;
+import miranda.envios.outbox.dominio.ModoDaOutbox;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -18,11 +19,11 @@ class Limpeza {
 
     private final String publicada;
 
-    Limpeza(JdbcClient jdbc, Retencao retencao, @Value("${miranda.outbox.modo}") Agendamentos.Modo modo) {
+    Limpeza(JdbcClient jdbc, Retencao retencao, @Value("${miranda.outbox.modo}") ModoDaOutbox modo) {
         this.jdbc = jdbc;
         this.retencao = retencao;
         // No modo debezium ninguém marca publicado_em. O slot de replicação guarda o que ainda falta ler do log.
-        this.publicada = modo == Agendamentos.Modo.CONSULTA ? "publicado_em" : "criado_em";
+        this.publicada = modo == ModoDaOutbox.CONSULTA ? "publicado_em" : "criado_em";
     }
 
     @Transactional

@@ -14,6 +14,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import miranda.contratos.EventoPublicado;
+import miranda.envios.outbox.actor.PublicarPendentesActor;
+import miranda.envios.outbox.dao.OutboxDAO;
+import miranda.envios.outbox.integracao.PublicadorKafka;
 import miranda.simulador.Simulador;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -25,7 +28,8 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 class PublicadorTest extends BaseDeTeste {
-    @Autowired PublicadorDaOutbox publicador;
+    @Autowired PublicarPendentesActor publicador;
+    @Autowired OutboxDAO outbox;
     @Autowired EnvioServico envios;
     @Autowired TransactionTemplate transacao;
 
@@ -36,8 +40,8 @@ class PublicadorTest extends BaseDeTeste {
         lote.forEach(c -> webhook(c.transportadora(), c.corpo()));
         processador.processarPendentes();
         long fatos = contar("envio_evento");
-        assertThat(publicador.publicarPendentes()).isEqualTo((int) fatos);
-        assertThat(publicador.publicarPendentes()).isZero();
+        assertThat(publicador.executar()).isEqualTo((int) fatos);
+        assertThat(publicador.executar()).isZero();
 
         Map<String, List<EventoPublicado>> porEnvio = new HashMap<>();
         consumir((int) fatos).forEach(e -> porEnvio.computeIfAbsent(e.envioId(), k -> new java.util.ArrayList<>()).add(e));
@@ -57,7 +61,7 @@ class PublicadorTest extends BaseDeTeste {
         int[] n = {0};
         when(kafka.send(any(ProducerRecord.class))).thenAnswer(x -> ++n[0] == 3
                 ? CompletableFuture.failedFuture(new IllegalStateException("broker caiu")) : CompletableFuture.completedFuture(null));
-        assertThat(new PublicadorDaOutbox(jdbc, transacao, kafka, 500).publicarPendentes()).isEqualTo(2);
+        assertThat(new PublicarPendentesActor(outbox, new PublicadorKafka(kafka), transacao, 500).executar()).isEqualTo(2);
         assertThat(jdbc.sql("select aggregateid || versao from outbox where publicado_em is null order by sequencia")
                 .query(String.class).list()).containsExactly("A2", "A3");
     }

@@ -13,6 +13,7 @@ import miranda.contratos.EventoEnvio;
 import miranda.contratos.EventoId;
 import miranda.contratos.EventoPublicado;
 import miranda.contratos.Eventos;
+import miranda.envios.outbox.dao.OutboxDAO;
 import miranda.envios.reentrega.actor.ReagirAoFatoActor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -41,10 +42,12 @@ class EnvioServico {
     private final JdbcClient jdbc;
 
     private final ReagirAoFatoActor reagir;
+    private final OutboxDAO outbox;
 
-    EnvioServico(JdbcClient jdbc, ReagirAoFatoActor reagir) {
+    EnvioServico(JdbcClient jdbc, ReagirAoFatoActor reagir, OutboxDAO outbox) {
         this.jdbc = jdbc;
         this.reagir = reagir;
+        this.outbox = outbox;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -82,12 +85,7 @@ class EnvioServico {
                 .params(e.envioId(), e.versao(), e.id(), e.tipo(), Eventos.VERSAO_DO_ESQUEMA, e.origem(), e.dados(), e.tardio(),
                         e.status().name(), e.tentativas(), e.traceparent(), utc(e.ocorridoEm()), eventoBrutoId)
                 .update();
-        jdbc.sql("""
-                insert into outbox (id, aggregateid, type, source, ocorrido_em, esquema, traceparent, payload, versao, tardio, status, tentativas)
-                values (?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?)""")
-                .params(e.id(), e.envioId(), e.tipo(), e.origem(), utc(e.ocorridoEm()), EventoPublicado.ESQUEMA, e.traceparent(),
-                        e.dados(), e.versao(), e.tardio(), e.status().name(), e.tentativas())
-                .update();
+        outbox.gravar(e);
         jdbc.sql("update envio set versao = ? where id = ?").params(e.versao(), e.envioId()).update();
     }
 

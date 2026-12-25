@@ -3,6 +3,7 @@ package miranda.envios;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import miranda.envios.outbox.dominio.ModoDaOutbox;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -30,25 +31,25 @@ class OperacaoTest extends BaseDeTeste {
         jdbc.sql("update outbox set criado_em = now() - interval '8 days'").update();
         jdbc.sql("update outbox set publicado_em = now() - interval '8 days' where versao = 1").update();
 
-        limpar(null, Agendamentos.Modo.CONSULTA);
+        limpar(null, ModoDaOutbox.CONSULTA);
         assertThat(jdbc.sql("select situacao from evento_bruto order by id").query(String.class).list()).containsExactly("REVISAO", "PENDENTE");
         assertThat(contar("outbox")).as("a não publicada fica").isEqualTo(1);
         assertThat(contar("envio_evento")).isEqualTo(2);
-        limpar(null, Agendamentos.Modo.DEBEZIUM);
+        limpar(null, ModoDaOutbox.DEBEZIUM);
         assertThat(contar("outbox")).isZero();
     }
 
     @Test
     void limpezaDeDemonstracaoApagaSoEnvioParado() {
         cadastrar("V1", "veloz");
-        limpar(Duration.ofDays(30), Agendamentos.Modo.CONSULTA);
+        limpar(Duration.ofDays(30), ModoDaOutbox.CONSULTA);
         assertThat(contar("envio")).isEqualTo(1);
-        limpar(Duration.ZERO, Agendamentos.Modo.CONSULTA);
+        limpar(Duration.ZERO, ModoDaOutbox.CONSULTA);
         assertThat(contar("envio")).isZero();
         assertThat(contar("envio_evento")).isZero();
     }
 
-    private void limpar(Duration envios, Agendamentos.Modo modo) {
+    private void limpar(Duration envios, ModoDaOutbox modo) {
         transacao.executeWithoutResult(t -> new Limpeza(jdbc, new Limpeza.Retencao(Duration.ofDays(7), envios), modo).limpar());
     }
 }

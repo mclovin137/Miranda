@@ -9,14 +9,11 @@ import org.springframework.boot.task.ThreadPoolTaskSchedulerBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
-import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Configuration
 class Agendamentos {
-    enum Modo { CONSULTA, DEBEZIUM }
-
     @Bean
     Clock relogio() {
         return Clock.systemUTC();
@@ -38,33 +35,16 @@ class Agendamentos {
     @ConditionalOnProperty(name = "miranda.agendamentos", havingValue = "true", matchIfMissing = true)
     static class Processar {
         private final ProcessadorDeBrutos processador;
-        private final PublicadorDaOutbox publicador;
         private final Limpeza limpeza;
-        private final boolean publicarPorConsulta;
-        private final KafkaAdmin admin;
-        private boolean topicoPronto;
 
-        Processar(ProcessadorDeBrutos processador, PublicadorDaOutbox publicador,
-                  Limpeza limpeza, @Value("${miranda.outbox.modo}") Modo modo, KafkaAdmin admin) {
+        Processar(ProcessadorDeBrutos processador, Limpeza limpeza) {
             this.processador = processador;
-            this.publicador = publicador;
             this.limpeza = limpeza;
-            this.admin = admin;
-            this.publicarPorConsulta = modo == Modo.CONSULTA;
         }
 
         @Scheduled(fixedDelayString = "${miranda.processador.intervalo}")
         void processar() {
             processador.processarPendentes();
-        }
-
-        @Scheduled(fixedDelayString = "${miranda.outbox.intervalo}")
-        void publicar() {
-            // A aplicação pode ter subido com o Kafka fora do ar; nesse caso o tópico é criado quando ele voltar.
-            topicoPronto = topicoPronto || admin.initialize();
-            if (topicoPronto && publicarPorConsulta) {
-                publicador.publicarPendentes();
-            }
         }
 
         @Scheduled(cron = "0 30 3 * * *")
