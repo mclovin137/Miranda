@@ -252,4 +252,11 @@ class LeituraTest {
             throw new IllegalStateException(e);
         }
     }
+
+    @Test
+    void recusaMantemOStatusQuandoQuemChamaNaoAceitaJson() {
+        HttpResponse<String> r = enviar(HttpRequest.newBuilder(uri("/api/envios/NADA")).header("Accept", "text/html").GET());
+        assertThat(r.statusCode()).isEqualTo(404);
+        assertThat(r.headers().firstValue("Content-Type")).hasValue("application/json");
+    }
 }

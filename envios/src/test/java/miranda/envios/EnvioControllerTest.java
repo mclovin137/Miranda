@@ -3,6 +3,7 @@ package miranda.envios;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.net.http.HttpResponse;
 import java.util.Map;
 import miranda.envios.configuracao.Configuracao;
 import miranda.envios.envio.dto.BuscaPorCpfDTO;
@@ -60,5 +61,21 @@ class EnvioControllerTest extends BaseDeTeste {
         assertThat(new NovoEnvioDTO("E1", "veloz", "Goiania", new NovoEnvioDTO.DestinatarioDTO("Pessoa", "p@example.com", "00000000000")).toString())
                 .contains("E1").doesNotContain("Pessoa", "example.com", "00000000000");
         assertThat(new BuscaPorCpfDTO("00000000000").toString()).doesNotContain("00000000000");
+    }
+
+    @Test
+    void recusaMantemOStatusQuandoQuemChamaNaoAceitaJson() {
+        HttpResponse<String> r = enviar(pedido("/envios/NADA/historico").header("Authorization", "Bearer " + TOKEN).header("Accept", "text/plain").GET());
+        assertThat(r.statusCode()).isEqualTo(404);
+        assertThat(r.headers().firstValue("Content-Type")).hasValue("application/json");
+    }
+
+    @Test
+    void buscaPorCpfTrazTodosOsEnvios() {
+        interno("POST", "/envios", COM_PESSOA);
+        jdbc.sql("""
+                insert into envio (id, transportadora, cidade_destino, destinatario_id)
+                select 'X' || n, 'veloz', 'Goiania', (select destinatario_id from envio where id = 'E1') from generate_series(1, 1000) n""").update();
+        assertThat(interno("POST", "/envios/por-cpf", "{\"cpf\":\"00000000000\"}").body().split(",")).hasSize(1001);
     }
 }

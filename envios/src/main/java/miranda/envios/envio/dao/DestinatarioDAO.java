@@ -21,8 +21,9 @@ public class DestinatarioDAO {
         jdbc.sql("update envio set destinatario_id = ? where id = ?").params(id, envioId).update();
     }
 
+    /** Sem limite de propósito: quem pede a exclusão dos próprios dados precisa ver todos os envios. */
     public List<String> enviosDoCpf(byte[] cpfHmac) {
-        return jdbc.sql("select e.id from envio e join destinatario d on d.id = e.destinatario_id where d.cpf_hmac = ? order by e.id limit 1000")
+        return jdbc.sql("select e.id from envio e join destinatario d on d.id = e.destinatario_id where d.cpf_hmac = ? order by e.id")
                 .param(cpfHmac).query(String.class).list();
     }
 
