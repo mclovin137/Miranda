@@ -1,12 +1,12 @@
 package miranda.leitura;
 
-import java.time.ZoneOffset;
 import java.time.Duration;
+import java.time.ZoneOffset;
 import miranda.contratos.EventoEnvio.Registrado;
 import miranda.contratos.EventoPublicado;
 import miranda.contratos.Eventos;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;

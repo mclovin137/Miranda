@@ -2,6 +2,7 @@ package miranda.leitura;
 
 import java.util.List;
 import miranda.contratos.EventoPublicado;
+import miranda.leitura.configuracao.Configuracao;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
