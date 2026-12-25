@@ -1,20 +1,22 @@
-package miranda.reacao;
+package miranda.reacao.aviso.rotina;
 
+import miranda.reacao.aviso.actor.EnviarPendentesActor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
 @ConditionalOnProperty(name = "miranda.agendamentos", havingValue = "true", matchIfMissing = true)
-class Agendamentos {
-    private final EnviadorDeAvisos enviador;
+public class AvisoRotina {
 
-    Agendamentos(EnviadorDeAvisos enviador) {
-        this.enviador = enviador;
+    private final EnviarPendentesActor enviar;
+
+    public AvisoRotina(EnviarPendentesActor enviar) {
+        this.enviar = enviar;
     }
 
     @Scheduled(fixedDelayString = "${miranda.avisos.intervalo}")
-    void enviarAvisos() {
-        enviador.enviarPendentes();
+    public void enviarAvisos() {
+        enviar.executar();
     }
 }

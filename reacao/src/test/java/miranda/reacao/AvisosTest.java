@@ -19,6 +19,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 import miranda.contratos.Envio;
 import miranda.contratos.EventoPublicado;
+import miranda.reacao.aviso.actor.EnviarPendentesActor;
+import miranda.reacao.aviso.dao.AvisoDAO;
+import miranda.reacao.aviso.dominio.NaoEnviado;
+import miranda.reacao.aviso.rotina.AvisoRotina;
+import miranda.reacao.aviso.service.AvisoService;
 import miranda.reacao.configuracao.Configuracao;
 import miranda.reacao.configuracao.Mensageria;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -54,7 +59,9 @@ class AvisosTest {
 
     @Autowired JdbcClient jdbc;
     @Autowired KafkaTemplate<String, String> kafka;
-    @Autowired EnviadorDeAvisos enviador;
+    @Autowired EnviarPendentesActor enviador;
+    @Autowired AvisoDAO avisos;
+    @Autowired AvisoService regra;
     @Autowired Configuracao configuracao;
     @Autowired StreamsBuilderFactoryBean monitor;
     @Value("${local.server.port}") int porta;
@@ -86,8 +93,8 @@ class AvisosTest {
         kafka.flush();
         await().atMost(Duration.ofSeconds(30)).until(() -> contar("inbox") == 4);
         assertThat(contar("aviso")).isEqualTo(2);
-        enviador.enviarPendentes();
-        enviador.enviarPendentes();
+        enviador.executar();
+        enviador.executar();
         assertThat(jdbc.sql("select texto from mensagem_simulada order by id").query(String.class).list())
                 .containsExactlyInAnyOrder("Sua encomenda E1 saiu para entrega.", "Sua encomenda E1 foi entregue.");
         assertThat(get("/api/avisos?envio=E1", null).body()).contains("\"situacao\":\"ENVIADO\"").doesNotContain("encomenda");
@@ -117,7 +124,7 @@ class AvisosTest {
     void avisoInterrompidoVaiParaRevisaoESoVoltaPorDecisao() {
         long id = pendente();
         jdbc.sql("update aviso set situacao = 'ENVIANDO', atualizado_em = now() - interval '3 minutes'").update();
-        enviador.enviarPendentes();
+        enviador.executar();
         assertThat(situacao(id)).isEqualTo("REVISAO");
         assertThat(contar("mensagem_simulada")).isZero();
 
@@ -126,7 +133,7 @@ class AvisosTest {
         assertThat(get("/interno/avisos/revisao", TOKEN).body()).contains("o processo caiu durante o envio");
         assertThat(post("/interno/avisos/" + id + "/reenviar", TOKEN)).isEqualTo(202);
         assertThat(post("/interno/avisos/" + id + "/reenviar", TOKEN)).isEqualTo(409);
-        enviador.enviarPendentes();
+        enviador.executar();
         assertThat(situacao(id)).isEqualTo("ENVIADO");
         assertThat(contar("mensagem_simulada")).isEqualTo(1);
     }
@@ -134,17 +141,17 @@ class AvisosTest {
     @Test
     void soRepeteQuandoOCanalGaranteQueNaoSaiu() {
         long id = pendente();
-        EnviadorDeAvisos recusa = new EnviadorDeAvisos(jdbc, a -> { throw new Canal.NaoEnviado("fora do ar"); }, configuracao);
+        EnviarPendentesActor recusa = new EnviarPendentesActor(avisos, regra, (a, texto) -> { throw new NaoEnviado("fora do ar"); }, configuracao);
         for (int i = 1; i <= 5; i++) {
             assertThat(situacao(id)).isEqualTo("PENDENTE");
-            assertThat(recusa.enviarPendentes()).isEqualTo(1);
-            assertThat(recusa.enviarPendentes()).as("espera antes de tentar de novo").isZero();
+            assertThat(recusa.executar()).isEqualTo(1);
+            assertThat(recusa.executar()).as("espera antes de tentar de novo").isZero();
             jdbc.sql("update aviso set disponivel_em = now()").update();
         }
         assertThat(situacao(id)).isEqualTo("REVISAO");
 
         long outro = pendente();
-        new EnviadorDeAvisos(jdbc, a -> { throw new IllegalStateException("conexão caiu"); }, configuracao).enviarPendentes();
+        new EnviarPendentesActor(avisos, regra, (a, texto) -> { throw new IllegalStateException("conexão caiu"); }, configuracao).executar();
         assertThat(situacao(outro)).isEqualTo("REVISAO");
     }
 
@@ -152,7 +159,7 @@ class AvisosTest {
     void enviadoresSimultaneosNaoRepetemAviso() {
         IntStream.range(0, 200).forEach(i -> pendente());
         CompletableFuture<?>[] tarefas = IntStream.range(0, 4)
-                .mapToObj(i -> CompletableFuture.runAsync(() -> enviador.enviarPendentes())).toArray(CompletableFuture<?>[]::new);
+                .mapToObj(i -> CompletableFuture.runAsync(() -> enviador.executar())).toArray(CompletableFuture<?>[]::new);
         CompletableFuture.allOf(tarefas).join();
         assertThat(contar("mensagem_simulada")).isEqualTo(200);
         assertThat(contar("(select distinct aviso_id from mensagem_simulada) x")).isEqualTo(200);
@@ -187,7 +194,7 @@ class AvisosTest {
     @Test
     void agendamentoEnviaEConfiguracaoProtegeOToken() {
         long id = pendente();
-        new Agendamentos(enviador).enviarAvisos();
+        new AvisoRotina(enviador).enviarAvisos();
         assertThat(situacao(id)).isEqualTo("ENVIADO");
         assertThat(configuracao.toString()).doesNotContain(TOKEN);
         assertThatThrownBy(() -> new Configuracao("curto", null, null)).isInstanceOf(IllegalArgumentException.class);
